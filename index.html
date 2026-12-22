@@ -52,8 +52,8 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
 </div>
 <div id="panel"><div>
   <h1 id="ttl">무한야근 대탈출</h1>
-  <p id="msg">잠깐 졸았을 뿐인데 사무실이 끝없이 이어집니다. 키카드를 모아 비상계단을 열고, 야근령에게 잡히기 전에 13층에서 1층까지 내려가 퇴근하세요.</p>
-  <button id="go">탈출 시작</button><button id="fresh" class="sub" hidden>13층부터 다시</button>
+  <p id="msg">잠깐 졸았을 뿐인데 사무실이 끝없이 이어집니다. 키카드를 모아 비상계단을 열고, 야근령에게 잡히기 전에 11층에서 1층까지 내려가 퇴근하세요.</p>
+  <button id="go">탈출 시작</button><button id="fresh" class="sub" hidden>11층부터 다시</button>
   <dl id="help">
     <dt>이동</dt><dd>WASD, 터치는 화면 왼쪽 끌기</dd>
     <dt>둘러보기</dt><dd>마우스 또는 좌우 화살표, 터치는 오른쪽 끌기</dd>
@@ -71,57 +71,58 @@ const OPEN = 0, WALL = 1, DESK = 2, CORE = 3, TREE = 4, SHELF = 5, BAND = 6, FRI
 const SPAWN = [14, 8];                                // 승강기 앞
 const EXITS = [[22, 26, 1]];                      // 비상계단: [칸 x, 칸 y, 문이 있는 쪽(1 남쪽, -1 북쪽)]
 const HALLS = [SPAWN, [25, 14], [8, 14], [25, 22], [22, 26]];   // 야근령이 순찰하는 복도 지점
-/* 고정 층 도면. 글자 하나가 한 칸이다. 글자를 바꾸면 배치가 바뀐다.
+/* 11층 도면. 글자 하나가 한 칸이다. 글자를 바꾸면 배치가 바뀐다.
    . 바닥  # 벽·기둥  C 승강기 코어  W 창문  G 투명 유리  F 반투명 유리  c 사무 책상  d 회의 탁자  s 책장
    f 냉장고  p 화분  y 간식 탁자  t 화장실 칸  k 세면대·개수대  b 전화부스 책상 */
 const CODE = { '.':0, '#':1, d:2, C:3, s:5, f:7, G:9, W:10, F:11, c:12, p:13, y:14, t:15, k:16, b:17 };
-const FIXED = [
+const FLOOR11 = [
   'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW#',
-  'W....F....p#############t...#t...#W#',
-  'W....F.....#############t..k#t..k#W#',
-  'W.dd.F..dd.#############t..k#t..k#W#',
-  'W....F.....#CCCCC#######t...#t...#W#',
-  'W....F.....#CCCCC#######....#....#W#',
-  'W....F.....#CCCCC#######....#....#W#',
-  'WFF.FFFF.FF#CCCCC########.#####.##W#',
+  'Wt..#t..################F..F..F...W#',
+  'Wt.k#t.k################F..F..F...W#',
+  'Wt.k#t.k################Fd.Fd.F.d.W#',
+  'Wt..#t..####CCCCC#######Fd.Fd.F.d.W#',
+  'W...#...####CCCCC#######F..F..F...W#',
+  'W...#...####CCCCC#######F..F..F...W#',
+  'W#.###.#####CCCCC#######FF.FF.FF.FW#',
   'W.................................W#',
-  'Wp................................W#',
-  'WGGG..GGGGGGGGGG..GGGGGGGGGG..GGGGW#',
-  'Wp...............................pW#',
-  'W..cccc..cccc.......cccc..cccc....W#',
-  'W.................................W#',
-  'W.............#....#..............W#',
-  'W..cccc..cccc.......cccc..cccc....W#',
-  'W.................................W#',
-  'W.................................W#',
-  'W..cccc..cccc.#.....cccc..cccc....W#',
-  'W.................................W#',
-  'Wp...............................pW#',
-  'WFFFFFFFFF..FFFFFFFFFFF..FFFFFFFFFW#',
-  'W.b.F.b.F.........................W#',
-  'W...F...F.........................W#',
-  'WF.FFF.FF................###..####W#',
-  'W...........FFFF.FFFFF...#.....ff.W#',
-  'W...........F.....sssF...#........W#',
-  'Wccc..cccc..F........F...#........W#',
-  'W...........F........F...#..y.....W#',
-  'W...........F........F...#.....y..W#',
-  'Wccc..cccc..F...dd...F............W#',
-  'W...........F........F...#........W#',
-  'W...........F........F...#........W#',
-  'W...........Fp......pF...#p....ss.W#',
-  'WWWW###WWWWWWWWWWWWWWWWWWWWWWWWWWWW#',
+  'W................................pW#',
+  'W#.##.###.##..GFFFFFFFFF..GGG..GGGW#',
+  'W..#..k#...#..pF.b.F.b.F.........pW#',
+  'W.k#..k#f.k#...F...F...F.cc..ccc..W#',
+  'W###########...FF.FFF.FF..........W#',
+  'W..............F..................W#',
+  'W..cccc..cccc..F..cccc..ccc..ccc..W#',
+  'W..............F..................W#',
+  'W..............F.......#..........W#',
+  'W..cccc..cccc..F..cccc..ccc..ccc..W#',
+  'W..............F..................W#',
+  'W.......#......F..................W#',
+  'W..cccc..cccc..F..cccc..ccc..ccc..W#',
+  'W..............F..................W#',
+  'W..............F.................pW#',
+  'W..cccc..cccc..F..cccc............W#',
+  'W..............F...........F.FFFFFW#',
+  'W..............F...........F.sss.pW#',
+  'W###..###.ccc..F..cccc.....F......W#',
+  'W.......#......F...........F......W#',
+  'Wff.....#......F...........F......W#',
+  'W.......#.ccc..F..cccc.#...F..dd..W#',
+  'W...y..........F...........F......W#',
+  'W..............F...........F......W#',
+  'W...ss.p......pFp..........Fp....pW#',
+  'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW#',
   '####################################',
 ];
-// 고정 층 바닥: 1 나무 마루(복도, 사장실, 간식 코너), 2 화장실 타일, 0 카펫
-const fixedFloor = (x, y) => y <= 6 && x >= 24 ? 2 : (y >= 7 && y <= 9) || (y >= 25 && x >= 26) || (y >= 26 && x >= 13 && x <= 20) ? 1 : 0;
-// 고정 층 안내판: 글자, x, z(칸 단위), 너비(m)
-const SIGNS = [['회의실 A', 3, 7.52, 1.6], ['회의실 B', 8, 7.52, 1.6], ['남자 화장실', 25, 7.52, 1.8], ['여자 화장실', 31, 7.52, 1.8], ['사무실', 16.5, 9.48, 1.6],
-  ['전화부스 1', 2, 24.52, 1.8], ['전화부스 2', 6, 24.52, 1.8], ['사장실', 16, 24.48, 1.6], ['간식 코너', 28.5, 23.48, 2]];
+// 11층 바닥: 1 나무 마루(복도, 탕비실, 간식 코너, CEO실), 2 화장실·양치실 타일, 0 카펫
+const floor11 = (x, y) => (y <= 6 && x <= 7) || (x <= 6 && y >= 10 && y <= 12) ? 2 : (y >= 7 && y <= 9) || (x >= 8 && x <= 10 && y >= 10 && y <= 12) || (x <= 7 && y >= 28) || (x >= 28 && y >= 26) ? 1 : 0;
+// 11층 안내판: 글자, x, z(칸 단위), 너비(m)
+const SIGNS11 = [['남자 화장실', 2, 7.52, 1.8], ['여자 화장실', 6, 7.52, 1.8], ['비상 엘리베이터', 22, 7.52, 2.2], ['회의실 1', 26, 7.52, 1.6], ['회의실 2', 29, 7.52, 1.6], ['회의실 3', 32, 7.52, 1.6],
+  ['연구실', 12.5, 9.48, 2], ['비즈그룹', 24.5, 9.48, 2], ['전화부스 1', 17, 13.52, 1.8], ['전화부스 2', 21, 13.52, 1.8], ['비즈그룹', 29.5, 9.48, 2], ['간식 코너', 4.5, 26.48, 2], ['CEO실', 28, 24.48, 1.6],
+  ['탕비실', 9, 9.48, 1.4], ['남자 양치실', 2, 9.48, 1.8], ['여자 양치실', 5, 9.48, 1.8]];
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const LEVELS = [
-  { name:'13층', plan:FIXED, exits:[[20, 8, -1], [5, 33, 1]], halls:[SPAWN, [23, 28], [10, 23], [17, 16], [30, 9]], cards:3, ghosts:1, speed:4.3, wall:'#c4c8c6', floor:'#3b3f45', ceil:'#b9bcb8', fog:0x0b0e11, light:.42 },
-  { name:'12층', cards:4, ghosts:1, speed:4.8, wall:'#9fb0a4', stripe:'#8a9d92', floor:'#59675f', fog:0x0b1210, light:.24 },
+  { name:'11층', plan:FLOOR11, exits:[[9, 8, -1], [19, 8, -1]], halls:[SPAWN, [23, 23], [7, 23], [24, 11], [31, 9]], cards:3, ghosts:1, speed:4.3, wall:'#c4c8c6', floor:'#3b3f45', ceil:'#b9bcb8', fog:0x0b0e11, light:.42 },
+  { name:'10층', cards:4, ghosts:1, speed:4.8, wall:'#9fb0a4', stripe:'#8a9d92', floor:'#59675f', fog:0x0b1210, light:.24 },
   { name:'1층 로비', cards:5, ghosts:2, speed:4.9, wall:'#b77b68', stripe:'#a16554', floor:'#553a35', fog:0x120706, light:.2 },
 ];
 
@@ -366,8 +367,8 @@ function build(n) {
   };
   if (L.plan) {
     const planks = (a, b) => mat(0xffffff, tex(128, 128, c => { rect(c, a, 0, 0, 128, 128); speck(c, 128, 128, 300, .06); for (let y = 0; y < 128; y += 16) { rect(c, b, 0, y, 128, 2); rect(c, b, rnd(128), y, 2, 16); } }));
-    tiles(planks('#8a7458', '#5d4c38'), .005, (x, y) => fixedFloor(x, y) === 1);
-    tiles(mat(0xffffff, tex(128, 128, c => { rect(c, '#8d9896', 0, 0, 128, 128); speck(c, 128, 128, 200, .08); for (let k = 0; k < 128; k += 32) { rect(c, '#4c5553', k, 0, 2, 128); rect(c, '#4c5553', 0, k, 128, 2); } })), .005, (x, y) => fixedFloor(x, y) === 2);
+    tiles(planks('#8a7458', '#5d4c38'), .005, (x, y) => floor11(x, y) === 1);
+    tiles(mat(0xffffff, tex(128, 128, c => { rect(c, '#8d9896', 0, 0, 128, 128); speck(c, 128, 128, 200, .08); for (let k = 0; k < 128; k += 32) { rect(c, '#4c5553', k, 0, 2, 128); rect(c, '#4c5553', 0, k, 128, 2); } })), .005, (x, y) => floor11(x, y) === 2);
     // 창문: 검은 창틀, 반쯤 내린 롤스크린, 밤의 산 능선
     put(WINDOW, new THREE.BoxGeometry(C, TALL, C), new THREE.MeshBasicMaterial({ map: tex(256, 256, c => {
       const q = c.createLinearGradient(0, 0, 0, 200); q.addColorStop(0, '#0c1726'); q.addColorStop(1, '#2c4054'); c.fillStyle = q; c.fillRect(0, 0, 256, 256);
@@ -426,7 +427,8 @@ function build(n) {
     const s3 = sign('비상계단', '#0c8a4b', '#ffffff', 2, .5); s3.position.set(x, 2.85, z - side * .08); if (side > 0) s3.rotation.y = Math.PI; world.add(s3);
   }
   if (L.plan) {
-    for (const [text, x, z, w] of SIGNS) for (const f of [1, -1]) { const o = sign(text, '#22313a', '#e8efe9', w, .36); o.position.set(x * C, 3.1, z * C + f * .03); if (f < 0) o.rotation.y = Math.PI; world.add(o); }
+    box(world, 1.9, 2.5, .06, dark, 22 * C, 1.25, S); for (const k of [-.43, .43]) box(world, .82, 2.35, .1, steel, 22 * C + k, 1.2, S);   // 비상 엘리베이터
+    for (const [text, x, z, w] of SIGNS11) for (const f of [1, -1]) { const o = sign(text, '#22313a', '#e8efe9', w, .36); o.position.set(x * C, 3.1, z * C + f * .03); if (f < 0) o.rotation.y = Math.PI; world.add(o); }
   }
 
   for (const o of items) {

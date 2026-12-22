@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>무한야근 대탈출</title>
-<meta name="claude:search" content="백룸 분위기의 3D 탈출 게임. 종이 가면을 쓴 블록 캐릭터를 움직여 끝없이 이어지는 사무실에서 키카드를 모으고 야근령을 피해 비상계단으로 내려간다. 노란 벽지, 형광등, 청사진 지도가 나오는 3인칭 공포 코미디 미로 게임.">
+<meta name="claude:search" content="백룸 분위기의 3D 탈출 게임. 종이 가면을 쓴 블록 캐릭터를 움직여 끝없이 이어지는 사무실에서 키카드를 모으고 야근령을 피해 비상계단으로 내려간다. 어둠 속 손전등, 꺼져 가는 형광등, 청사진 지도가 나오는 3인칭 공포 코미디 미로 게임.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -26,15 +26,15 @@ button.sub{background:#4b4424;color:var(--paper)}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:18px 0 12px;font-size:15px}
 dt{font-weight:700}dd{margin:0}
 small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
-#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 4px #000}
+#hud{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,transparent 45%,#000a 100%);text-shadow:0 1px 4px #000}
 #top{position:absolute;left:18px;top:14px;font-size:17px}
 #floor{font:400 32px/1.1 "Black Han Sans",sans-serif}
 #stam{position:absolute;left:18px;bottom:20px;width:min(220px,40vw);font-size:14px}
 #stam i{display:block;height:8px;background:#0008;margin-top:4px}
 #stam b{display:block;height:100%;background:var(--paper)}
 #toast{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:86vw;background:#1d1a0ce0;padding:9px 16px;font-weight:700;opacity:0;transition:opacity .25s;text-align:center}
-#map{position:absolute;right:14px;top:14px;width:min(230px,38vw);height:auto;border:2px solid #dce9ff;background:var(--blue)}
-#map.big{width:min(94vw,130vh);right:50%;top:50%;transform:translate(50%,-50%)}
+#map{position:absolute;right:14px;top:14px;width:min(200px,34vw);height:auto;border:2px solid #dce9ff;background:var(--blue)}
+#map.big{width:min(94vw,84vh);right:50%;top:50%;transform:translate(50%,-50%)}
 #btns{position:absolute;right:14px;bottom:16px;pointer-events:auto}
 #btns button{background:#1d1a0ccc;color:var(--paper);padding:0 16px;margin:0 0 0 6px}
 @media(max-width:700px){#stam{bottom:78px}#panel{align-items:flex-end;background:linear-gradient(0deg,#1d1a0cfa 45%,#1d1a0caa 65%,transparent 90%)}#panel>div{margin:auto 0 0}}
@@ -45,7 +45,7 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
 <div id="dread"></div>
 <div id="hud" hidden>
   <div id="top"><div id="floor"></div><div id="cards"></div><div id="time"></div></div>
-  <canvas id="map" width="720" height="460" aria-label="지나온 곳이 그려지는 평면도"></canvas>
+  <canvas id="map" width="720" height="740" aria-label="지나온 곳이 그려지는 평면도"></canvas>
   <div id="toast" role="status"></div>
   <div id="stam">체력<i><b id="bar"></b></i></div>
   <div id="btns"><button id="bMap">지도</button><button id="bCam">시점</button><button id="bPause">멈춤</button></div>
@@ -66,21 +66,36 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
 <script>
 {
 const $ = id => document.getElementById(id);
-const W = 36, H = 21, C = 3, TALL = 3.3;           // 격자 크기, 칸 한 변(m), 천장 높이
-const OPEN = 0, WALL = 1, DESK = 2, CORE = 3;
-const SPAWN = [10, 13], EXIT = [25, 7];            // W코어 승강기 앞, E코어 비상계단 앞
+const W = 36, H = 36, C = 3, TALL = 3.3;           // 격자 크기, 칸 한 변(m), 천장 높이
+const OPEN = 0, WALL = 1, DESK = 2, CORE = 3, TREE = 4, SHELF = 5, BAND = 6, FRIDGE = 7, GYM = 8, GLASS = 9;   // 유리는 막혀 있지만 서로 보인다
+const SPAWN = [14, 8], EXIT = [22, 26];            // 북관 승강기 앞, 남관 비상계단 앞
+const HALLS = [SPAWN, [25, 14], [8, 14], [25, 22], EXIT];   // 야근령이 순찰하는 복도 지점
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const LEVELS = [
-  { name:'13층', cards:3, ghosts:1, speed:4.3, wall:'#d9c25c', stripe:'#c5ab43', floor:'#a08a4a', fog:0xb7a14d, light:1 },
-  { name:'12층', cards:4, ghosts:1, speed:4.8, wall:'#9fb0a4', stripe:'#8a9d92', floor:'#59675f', fog:0x56645d, light:.8 },
-  { name:'1층 로비', cards:5, ghosts:2, speed:4.9, wall:'#b77b68', stripe:'#a16554', floor:'#553a35', fog:0x3a2320, light:.65 },
+  { name:'13층', cards:3, ghosts:1, speed:4.3, wall:'#d9c25c', stripe:'#c5ab43', floor:'#a08a4a', fog:0x17130a, light:.3 },
+  { name:'12층', cards:4, ghosts:1, speed:4.8, wall:'#9fb0a4', stripe:'#8a9d92', floor:'#59675f', fog:0x0b1210, light:.24 },
+  { name:'1층 로비', cards:5, ghosts:2, speed:4.9, wall:'#b77b68', stripe:'#a16554', floor:'#553a35', fog:0x120706, light:.2 },
 ];
 
 /* ───────── 평면 생성 ───────── */
 const idx = (x, y) => y * W + x;
 const rnd = n => Math.floor(Math.random() * n);
-const isCore = (x, y) => y >= 8 && y <= 12 && ((x >= 8 && x <= 12) || (x >= 23 && x <= 27));
-const isHall = (x, y) => !isCore(x, y) && ((y >= 6 && y <= 14 && ((x >= 6 && x <= 14) || (x >= 21 && x <= 29))) || (y >= 9 && y <= 11 && x > 14 && x < 21));
+// 가운데 마당을 북관, 서관, 동관, 구름다리, 사선으로 놓인 남관이 고리처럼 감싼다. 0 바깥, 1 건물, 2 마당
+const southTop = x => x < 14 ? 15 : 20 + (x - 14) * 7 / 16;
+function zone(x, y) {
+  if (x < 1 || y < 1 || x > 32) return 0;
+  if (y <= 9) return 1;
+  if (x <= 9 && y <= 22) return 1;
+  if (x >= 24 && (y <= 18 || (x <= 27 && y <= 26))) return 1;
+  if (y >= southTop(x)) return y <= Math.min(22 + (x - 1) * 12 / 22, 34 - (x - 23) * 7 / 6.5) ? 1 : 0;
+  return x >= 10 && x <= 23 ? 2 : 0;
+}
+const near = (x, y, n, z) => { for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) if (zone(x + a, y + b) === z) return true; return false; };
+const inCore = (x, y, m) => (x >= 12 - m && x <= 16 + m && y >= 4 - m && y <= 7 + m) || (x >= 21 - m && x <= 24 + m && y >= 27 - m && y <= 29 + m);
+const isCore = (x, y) => inCore(x, y, 0);
+const isHall = (x, y) => zone(x, y) === 1 && !isCore(x, y) && (inCore(x, y, 1) || near(x, y, 2, 2));
+const gate = (x, y) => x === 14 || x === 15 || y === 12 || y === 13 || ((x === 18 || x === 19) && y > 14);   // 마당 출입구
+const TREES = [[16, 13], [20, 13], [19, 17], [21, 19]];
 
 // (sx,sy)에서 각 칸까지의 걸음 수. 갈 수 없으면 -1. 연결 검사와 추격 길찾기에 함께 쓴다.
 function field(g, sx, sy) {
@@ -105,20 +120,29 @@ function generate(cards) {
     };
     for (let y = 5; y < H - 1; y += 5) for (let x = 0; x < W - 1; x += 5) cut(x, y, 1, 0);
     for (let x = 5; x < W - 1; x += 5) for (let y = 0; y < H - 1; y += 5) cut(x, y, 0, 1);
-    for (let ry = 0; ry < 4; ry++) for (let rx = 0; rx < 7; rx++) {
-      const kind = rnd(4), x = rx * 5 + 2, y = ry * 5 + 2;
-      if (kind < 2) { g[idx(x, y)] = DESK; g[idx(x + 1, y)] = DESK; }
-      else if (kind === 2) { g[idx(x + rnd(2), y + rnd(2))] = WALL; }
+    for (let ry = 0; ry < 7; ry++) for (let rx = 0; rx < 7; rx++) {
+      const kind = rnd(9), x = rx * 5 + 2, y = ry * 5 + 2, set = (a, b, v) => g[idx(x + a, y + b)] = v;
+      if (kind < 3) { set(0, 0, DESK); set(1, 0, DESK); }        // 사무실
+      else if (kind === 3) set(rnd(2), rnd(2), WALL);
+      else if (kind === 4) { set(0, 0, SHELF); set(1, 0, SHELF); }  // 책장 라운지
+      else if (kind === 5) set(0, 0, BAND);                         // 합주실
+      else if (kind === 6) { set(0, 0, FRIDGE); set(1, 0, SHELF); } // 간식 코너
+      else if (kind === 7) { set(0, 0, GYM); set(1, 1, GYM); }      // 헬스장
     }
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
       if (isCore(x, y)) g[idx(x, y)] = CORE;
       if (isHall(x, y)) g[idx(x, y)] = OPEN;
+      const z = zone(x, y);
+      if (!z) g[idx(x, y)] = WALL;
+      if (z === 2) g[idx(x, y)] = (near(x, y, 1, 1) || near(x, y, 1, 0)) && !gate(x, y) ? GLASS : OPEN;
+      if (z === 1 && g[idx(x, y)] === WALL && near(x, y, 3, 2) && Math.random() < .35) g[idx(x, y)] = GLASS;
     }
+    for (const [x, y] of TREES) g[idx(x, y)] = TREE;
     const d = field(g, ...SPAWN), spots = [];
     g.forEach((v, i) => {
       if (v !== OPEN) return;
       if (d[i] < 0) g[i] = WALL;
-      else if (d[i] > 7 && !isHall(i % W, Math.floor(i / W))) spots.push(i);
+      else if (d[i] > 7 && zone(i % W, Math.floor(i / W)) === 1 && !isHall(i % W, Math.floor(i / W))) spots.push(i);
     });
     // 카드와 커피는 서로 떨어뜨려 놓는다
     const items = [];
@@ -145,15 +169,17 @@ function decideGhost(s) {
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, 1, .05, 90);
-const hemi = new THREE.HemisphereLight(0xfffbe0, 0x8a7a48, 1), lamp = new THREE.PointLight(0xfff3c4, .5, 15);
-scene.add(hemi, lamp);
+const hemi = new THREE.HemisphereLight(0xfffbe0, 0x8a7a48, 1), lamp = new THREE.PointLight(0xffe2ad, .4, 9);
+const torch = new THREE.SpotLight(0xffedc8, 3, 34, .46, .7, 1.1);
+scene.add(hemi, lamp, torch, torch.target);
 function tex(w, h, draw, rx = 1, ry = 1) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
   t.anisotropy = 4; return t;
 }
-const mat = (color, map) => new THREE.MeshLambertMaterial(map ? { color, map } : { color });
+// 큰 벽면에도 손전등 원이 생기도록 픽셀 단위로 빛을 계산하는 재질을 쓴다
+const mat = (color, map) => new THREE.MeshPhongMaterial({ color, shininess: 0, specular: 0, ...(map && { map }) });
 function box(parent, w, h, d, m, x, y, z) {
   const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); parent.add(o); return o;
 }
@@ -169,15 +195,15 @@ function sign(text, bg, fg, w, h) {
 function limb(p, x, y, parts) { const g = new THREE.Group(); g.position.set(x, y, 0); parts.forEach(a => box(g, ...a)); p.add(g); return g; }
 function makeHero() {
   const g = new THREE.Group();
-  const stripes = mat(0xffffff, tex(64, 128, (c, w) => { for (let i = 0; i < 5; i++) { rect(c, '#e85a14', 0, i * 26, w, 13); rect(c, '#1c2fa8', 0, i * 26 + 13, w, 13); } speck(c, 64, 128, 200, .07); }));
-  const skin = mat(0x9b6a48), jean = mat(0x24262b), shoe = mat(0x14705a), sole = mat(0xeeeeee), gold = mat(0xf2bd2c), lime = mat(0xa9c65a);
+  const stripes = mat(0xffffff, tex(64, 128, (c, w) => { for (let i = 0; i < 5; i++) { rect(c, '#5e1f16', 0, i * 26, w, 13); rect(c, '#1b1d26', 0, i * 26 + 13, w, 13); } speck(c, 64, 128, 500, .12); for (let i = 0; i < 6; i++) rect(c, '#0006', rnd(56), rnd(90), 3 + rnd(9), 10 + rnd(34)); }));
+  const skin = mat(0x6f5140), jean = mat(0x15161a), shoe = mat(0x1c2b27), sole = mat(0x77746a), gold = mat(0x8a6d2a), lime = mat(0x3a3f2a);
   box(g, .78, .74, .42, stripes, 0, 1.12, 0); box(g, .8, .05, .44, lime, 0, .76, 0);
   box(g, .5, .09, .46, sole, 0, 1.47, 0);
   for (let i = 0; i <= 12; i++) { const t = i / 12 * Math.PI, b = new THREE.Mesh(new THREE.SphereGeometry(.026, 6, 5), gold); b.position.set(Math.cos(t) * .2, 1.44 - Math.sin(t) * .32, -.235); g.add(b); }
   box(g, .14, .17, .05, gold, 0, 1.05, -.24);
   const leg = x => limb(g, x, .75, [[.34, .58, .36, jean, 0, -.29, 0], [.36, .12, .48, shoe, 0, -.63, -.05], [.38, .05, .5, sole, 0, -.71, -.05]]);
   const arm = x => limb(g, x, 1.44, [[.32, .46, .38, stripes, 0, -.2, 0], [.33, .04, .39, lime, 0, -.45, 0], [.27, .28, .3, skin, 0, -.6, 0]]);
-  const face = new THREE.MeshBasicMaterial({ map: tex(256, 256, c => {   // 특정 인물이 아닌 창작 종이 가면
+  const face = mat(0xffffff, tex(256, 256, c => {   // 특정 인물이 아닌 창작 종이 가면
     rect(c, '#c98f5a', 0, 0, 256, 256); speck(c, 256, 256, 500, .06);
     rect(c, '#1b130e', 0, 0, 256, 34);
     c.lineCap = 'round'; c.strokeStyle = '#1b130e'; c.lineWidth = 15;
@@ -188,7 +214,7 @@ function makeHero() {
     c.fillStyle = '#b0574a'; c.beginPath(); c.ellipse(128, 198, 36, 18, .12, 0, 7); c.fill();
     rect(c, '#fff', 104, 186, 48, 10);
     for (const x of [-12, 222]) rect(c, '#f4edc9cc', x, 128, 46, 20);
-  }) });
+  }));
   const kraft = mat(0xb57f4d), hair = mat(0x1b130e);
   const back = mat(0xffffff, tex(128, 128, c => { rect(c, '#1b130e', 0, 0, 128, 128); rect(c, '#9b6a48', 0, 84, 128, 44); rect(c, '#fff', 0, 58, 128, 7); }));
   const head = new THREE.Mesh(new THREE.BoxGeometry(.74, .8, .58), [kraft, kraft, hair, kraft, back, face]); head.position.set(0, 1.9, 0); g.add(head);
@@ -197,12 +223,12 @@ function makeHero() {
   return shade(g, .75);
 }
 function makeGhost() {
-  const g = new THREE.Group(), black = mat(0x0d0c10), shirt = mat(0xd8d6cc), tie = mat(0xb01818);
+  const g = new THREE.Group(), black = mat(0x08080a), shirt = mat(0x6d6a62), tie = mat(0x5a0c0c);
   box(g, .62, .95, .28, shirt, 0, 1.75, 0); box(g, .11, .7, .03, tie, .03, 1.78, -.16).rotation.z = .12;
   const leg = x => limb(g, x, 1.28, [[.16, 1.28, .17, black, 0, -.64, 0]]);
   const arm = x => limb(g, x, 2.15, [[.14, .7, .15, shirt, 0, -.35, 0], [.1, .95, .1, black, 0, -1.1, 0], [.22, .18, .06, black, 0, -1.62, 0]]);
-  const face = new THREE.MeshBasicMaterial({ map: tex(128, 128, c => {
-    rect(c, '#0b0a0d', 0, 0, 128, 128);
+  const face = new THREE.MeshBasicMaterial({ fog: false, map: tex(128, 128, c => {
+    rect(c, '#030304', 0, 0, 128, 128);
     for (const x of [36, 92]) { c.fillStyle = '#fffbe6'; c.beginPath(); c.arc(x, 48, 15, 0, 7); c.fill(); rect(c, '#e02a1a', x - 3, 45, 6, 6); }
     c.fillStyle = '#fffbe6'; c.beginPath(); c.moveTo(14, 76); c.quadraticCurveTo(64, 104, 114, 76); c.quadraticCurveTo(64, 146, 14, 76); c.fill();
     for (let x = 24; x < 110; x += 11) rect(c, '#0b0a0d', x, 74, 3, 44);
@@ -235,19 +261,20 @@ function build(n) {
   if (world) { scene.remove(world); world.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => { m.map?.dispose(); m.dispose(); }); }); }
   world = new THREE.Group(); scene.add(world);
   const made = generate(L.cards); map = made.g; items = made.items; got = 0; seen = new Uint8Array(W * H);
-  scene.fog = new THREE.FogExp2(L.fog, .042); scene.background = new THREE.Color(L.fog);
+  scene.fog = new THREE.FogExp2(L.fog, .058); scene.background = new THREE.Color(L.fog);
 
   const paper = mat(0xffffff, tex(256, 256, (c, w, h) => {
     rect(c, L.wall, 0, 0, w, h);
     for (let x = 0; x < w; x += 32) { rect(c, L.stripe, x, 0, 13, h); for (let y = 8; y < h; y += 32) { c.strokeStyle = L.stripe; c.lineWidth = 3; c.beginPath(); c.moveTo(x + 15, y + 9); c.lineTo(x + 22, y); c.lineTo(x + 29, y + 9); c.stroke(); } }
-    speck(c, w, h, 900, .05);
-    const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#0000'); q.addColorStop(1, '#0006'); c.fillStyle = q; c.fillRect(0, 0, w, h);
-    rect(c, '#e4dcb4', 0, h - 17, w, 17); rect(c, '#0005', 0, h - 19, w, 2);
+    speck(c, w, h, 900, .09);
+    for (let i = 0; i < 9; i++) { const x = rnd(w), l = 50 + rnd(170), q = c.createLinearGradient(0, 0, 0, l); q.addColorStop(0, '#1a0f06aa'); q.addColorStop(1, '#1a0f0600'); c.fillStyle = q; c.fillRect(x, 0, 4 + rnd(16), l); }
+    const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#0000'); q.addColorStop(1, '#000a'); c.fillStyle = q; c.fillRect(0, 0, w, h);
+    rect(c, '#8d8464', 0, h - 17, w, 17); rect(c, '#0005', 0, h - 19, w, 2);
   }));
   const stone = mat(0xffffff, tex(256, 256, (c, w, h) => { rect(c, '#8e8c84', 0, 0, w, h); speck(c, w, h, 1600, .08); for (const y of [0, 85, 170]) rect(c, '#0004', 0, y, w, 3); rect(c, '#0004', 126, 0, 3, h); }));
-  const open = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (map[idx(x, y)] === OPEN || map[idx(x, y)] === DESK);
+  const open = (x, y) => x >= 0 && y >= 0 && x < W && y < H && map[idx(x, y)] !== WALL && map[idx(x, y)] !== CORE;
   const put = (type, geo, m, y0) => {
-    const at = []; map.forEach((v, i) => { const x = i % W, y = Math.floor(i / W); if (v === type && (type === DESK || open(x + 1, y) || open(x - 1, y) || open(x, y + 1) || open(x, y - 1))) at.push([x * C, y * C]); });
+    const at = []; map.forEach((v, i) => { const x = i % W, y = Math.floor(i / W); if (v === type && ((type !== WALL && type !== CORE) || open(x + 1, y) || open(x - 1, y) || open(x, y + 1) || open(x, y - 1))) at.push([x * C, y * C]); });
     const mesh = new THREE.InstancedMesh(geo, m, at.length), M = new THREE.Matrix4();
     at.forEach(([x, z], i) => mesh.setMatrixAt(i, M.makeTranslation(x, y0, z)));
     mesh.frustumCulled = false; world.add(mesh);
@@ -259,20 +286,53 @@ function build(n) {
   put(DESK, new THREE.BoxGeometry(.85, .5, .06), mat(0x15171a), 1.2);
   put(DESK, new THREE.BoxGeometry(.3, .16, .2), mat(0x15171a), .88);
 
+  const cyl = (rad, h, x, y, z, side) => { const o = new THREE.CylinderGeometry(rad, rad, h, 18); if (side === 'x') o.rotateZ(Math.PI / 2); if (side === 'z') o.rotateX(Math.PI / 2); return o.translate(x, y, z); };
+  const bx = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+  const coal = mat(0x17171a), iron = mat(0x55585c);
+  put(SHELF, bx(C, 2.3, .5, 0, 1.15, 0), mat(0x4a4034), 0);
+  put(SHELF, bx(C - .2, 2.1, .56, 0, 1.17, 0), mat(0xffffff, tex(256, 256, c => {
+    rect(c, '#0b0907', 0, 0, 256, 256);
+    for (let y = 0; y < 4; y++) { for (let x = 4; x < 246;) { const w = 5 + rnd(10), h = 34 + rnd(20); if (Math.random() < .85) rect(c, ['#4d1f1a', '#2c3440', '#5d5340', '#26382c', '#6b6656'][rnd(5)], x, y * 64 + 58 - h, w, h); x += w + 1; } rect(c, '#4a4034', 0, y * 64 + 58, 256, 6); }
+  })), 0);
+  put(BAND, cyl(.5, .55, 0, .52, 0, 'z'), mat(0x5e2413), 0);
+  put(BAND, cyl(.22, .26, -.28, 1.18, 0), mat(0x5e2413), 0); put(BAND, cyl(.22, .26, .28, 1.18, 0), mat(0x5e2413), 0);
+  put(BAND, cyl(.34, .03, -.8, 1.5, 0), mat(0x7a6426), 0); put(BAND, cyl(.02, 1.5, -.8, .75, 0), iron, 0);
+  put(BAND, bx(.7, .9, .45, 1.05, .45, 0), coal, 0); put(BAND, cyl(.25, .47, 1.05, .45, 0, 'z'), iron, 0);
+  put(FRIDGE, bx(1.5, 2.2, .9, 0, 1.1, 0), coal, 0);
+  put(FRIDGE, bx(1.25, 1.75, .94, 0, 1.15, 0), new THREE.MeshBasicMaterial({ map: tex(128, 192, c => {   // 어둠 속에서 홀로 켜진 냉장고
+    rect(c, '#4f7f86', 0, 0, 128, 192);
+    for (let y = 0; y < 5; y++) { rect(c, '#1c3034', 0, y * 38 + 34, 128, 4); for (let x = 6; x < 120; x += 15) if (Math.random() < .7) rect(c, ['#8f2f22', '#c9c2a4', '#2d5a3a', '#27406b'][rnd(4)], x, y * 38 + 12, 10, 22); }
+  }) }), 0);
+  put(GYM, bx(.5, .14, 1.6, 0, .5, 0), mat(0x3b1512), 0); put(GYM, bx(.12, .5, 1.2, 0, .25, 0), iron, 0);
+  put(GYM, cyl(.03, 2.2, 0, 1.15, -.5, 'x'), iron, 0);
+  for (const k of [-.95, .95]) { put(GYM, cyl(.36, .12, k, 1.15, -.5, 'x'), coal, 0); put(GYM, bx(.08, 1.15, .08, k * .6, .57, -.5), iron, 0); }
+  put(GLASS, new THREE.BoxGeometry(C, TALL, C), new THREE.MeshPhongMaterial({ color: 0x8fb5b0, transparent: true, opacity: .15, depthWrite: false, shininess: 60, specular: 0x556666 }), TALL / 2);
+  put(GLASS, new THREE.BoxGeometry(C + .02, .16, C + .02), iron, .08); put(GLASS, new THREE.BoxGeometry(C + .02, .1, C + .02), iron, 1.1); put(GLASS, new THREE.BoxGeometry(C + .02, .2, C + .02), iron, TALL - .1);
+  put(TREE, new THREE.BoxGeometry(.35, 1.5, .35), mat(0x6b4a2c), .75);
+  put(TREE, new THREE.BoxGeometry(1.7, 1.3, 1.7), mat(0x2c4425), 2.1);
+  const lawn = new THREE.InstancedMesh(new THREE.BoxGeometry(C, .02, C), mat(0x3d5232), W * H), LM = new THREE.Matrix4(); lawn.count = 0;
+  map.forEach((v, i) => { const x = i % W, y = Math.floor(i / W); if (v !== WALL && zone(x, y) === 2) lawn.setMatrixAt(lawn.count++, LM.makeTranslation(x * C, .005, y * C)); });
+  lawn.frustumCulled = false; world.add(lawn);
+
   const flat = (m, y, up) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(W * C, H * C), m); p.rotation.x = up ? -Math.PI / 2 : Math.PI / 2; p.position.set((W - 1) * C / 2, y, (H - 1) * C / 2); world.add(p); };
-  flat(mat(0xffffff, tex(256, 256, (c, w, h) => { rect(c, L.floor, 0, 0, w, h); speck(c, w, h, 5000, .06); const q = c.createRadialGradient(128, 128, 10, 128, 128, 150); q.addColorStop(0, '#fff6c844'); q.addColorStop(1, '#0003'); c.fillStyle = q; c.fillRect(0, 0, w, h); }, W / 2, H / 2)), 0, true);
+  flat(mat(0xffffff, tex(256, 256, (c, w, h) => { rect(c, L.floor, 0, 0, w, h); speck(c, w, h, 5000, .06); const q = c.createRadialGradient(128, 128, 10, 128, 128, 150); q.addColorStop(0, '#0000'); q.addColorStop(1, '#0005'); c.fillStyle = q; c.fillRect(0, 0, w, h); }, W / 2, H / 2)), 0, true);
   flat(mat(0xffffff, tex(256, 256, (c, w, h) => { rect(c, '#cfc79f', 0, 0, w, h); speck(c, w, h, 2500, .07); c.strokeStyle = '#8d8663'; c.lineWidth = 4; for (const k of [0, 128]) c.strokeRect(k, 0, 128, h), c.strokeRect(0, k, w, 128); }, W, H)), TALL, false);
   const lampM = new THREE.MeshBasicMaterial({ color: 0xfffce2 }), tubes = [];
-  map.forEach((v, i) => { const x = i % W, y = Math.floor(i / W); if (v !== WALL && v !== CORE && x % 2 && y % 2 && Math.random() < .85) tubes.push([x * C, y * C]); });
-  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, .05, .75), lampM, tubes.length), M = new THREE.Matrix4();
-  tubes.forEach(([x, z], i) => im.setMatrixAt(i, M.makeTranslation(x, TALL - .02, z))); im.frustumCulled = false; world.add(im); world.userData.lamp = lampM;
+  map.forEach((v, i) => { const x = i % W, y = Math.floor(i / W); if (v !== WALL && v !== CORE && v !== TREE && v !== GLASS && x % 2 && y % 2 && Math.random() < .85) tubes.push([x * C, y * C]); });
+  const glowM = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: .3, map: tex(64, 64, c => { const q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#ffe9a8'); q.addColorStop(1, '#000'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); }) });
+  const alive = tubes.filter((_, i) => i % 3 === 0), broken = tubes.filter((_, i) => i % 3), M = new THREE.Matrix4();
+  const spread = (geo, m, list, y) => { const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach(([x, z], i) => im.setMatrixAt(i, M.makeTranslation(x, y, z))); im.frustumCulled = false; world.add(im); };
+  spread(new THREE.BoxGeometry(1.5, .05, .75), lampM, alive, TALL - .02);
+  spread(new THREE.BoxGeometry(1.5, .05, .75), mat(0x3b3930), broken, TALL - .02);
+  spread(new THREE.PlaneGeometry(5.5, 5.5).rotateX(-Math.PI / 2), glowM, alive, .035);
+  world.userData.lamp = lampM; world.userData.glow = glowM;
 
-  // W코어 남쪽: 고장 난 승강기 / E코어 북쪽: 비상계단
-  const S = 12 * C + C / 2 + .02, steel = mat(0xa9adb0), dark = mat(0x33363a);
-  for (const x of [9, 11]) { box(world, 1.9, 2.5, .06, dark, x * C, 1.25, S); for (const k of [-.43, .43]) box(world, .82, 2.35, .1, steel, x * C + k, 1.2, S); }
-  const s1 = sign('점검 중', '#2a2417', '#ff7a4d', 1.3, .34); s1.position.set(10 * C, 2.1, S + .04); world.add(s1);
-  const s2 = sign('서관 ' + L.name, '#17479e', '#ffffff', 2.6, .5); s2.position.set(10 * C, 2.8, S + .04); world.add(s2);
-  const N = 8 * C - C / 2 - .02, dx = EXIT[0] * C;
+  // 북관 코어 남쪽: 고장 난 승강기 / 남관 코어 북쪽: 비상계단
+  const S = 7 * C + C / 2 + .02, steel = mat(0xa9adb0), dark = mat(0x33363a);
+  for (const x of [13, 15]) { box(world, 1.9, 2.5, .06, dark, x * C, 1.25, S); for (const k of [-.43, .43]) box(world, .82, 2.35, .1, steel, x * C + k, 1.2, S); }
+  const s1 = sign('점검 중', '#2a2417', '#ff7a4d', 1.3, .34); s1.position.set(14 * C, 2.1, S + .04); world.add(s1);
+  const s2 = sign('북관 ' + L.name, '#17479e', '#ffffff', 2.6, .5); s2.position.set(14 * C, 2.8, S + .04); world.add(s2);
+  const N = 27 * C - C / 2 - .02, dx = EXIT[0] * C;
   box(world, 1.9, 2.5, .08, dark, dx, 1.25, N); box(world, 1.65, 2.35, .12, mat(0x2f7a53), dx, 1.18, N); box(world, .5, .08, .1, steel, dx + .4, 1.1, N - .1);
   const s3 = sign('비상계단', '#0c8a4b', '#ffffff', 2, .5); s3.position.set(dx, 2.85, N - .08); s3.rotation.y = Math.PI; world.add(s3);
 
@@ -281,11 +341,11 @@ function build(n) {
     if (o.coffee) { const cup = new THREE.Mesh(new THREE.CylinderGeometry(.17, .12, .36, 14), new THREE.MeshBasicMaterial({ color: 0xfff4dc })); o.mesh.add(cup); box(o.mesh, .3, .1, .3, new THREE.MeshBasicMaterial({ color: 0xb4452b }), 0, 0, 0); }
     else { box(o.mesh, .62, .4, .04, new THREE.MeshBasicMaterial({ color: 0x35c8ff }), 0, 0, 0); box(o.mesh, .16, .2, .05, new THREE.MeshBasicMaterial({ color: 0xffffff }), -.17, 0, 0); box(o.mesh, .62, .07, .05, new THREE.MeshBasicMaterial({ color: 0x0b3a78 }), 0, .14, 0); }
   }
-  ghosts = [[28, 13], [22, 13]].slice(0, L.ghosts).map(([x, y]) => {
+  ghosts = [[25, 14], [8, 14]].slice(0, L.ghosts).map(([x, y]) => {
     const m = makeGhost(); m.position.set(x * C, 0, y * C); world.add(m);
     return { m, cell: [x, y], next: [x, y], goal: null, last: null, seenAt: -Infinity, mode: 'wander', phase: 0 };
   });
-  Object.assign(P, { x: SPAWN[0] * C, z: SPAWN[1] * C, yaw: Math.PI, pitch: -.08, stam: 1, buzz: 0, phase: 0, running: false });
+  Object.assign(P, { x: SPAWN[0] * C, z: SPAWN[1] * C, yaw: Math.PI, pitch: -.08, stam: 1, buzz: 0, fear: 0, phase: 0, running: false });
   hero.rotation.y = Math.PI; now = 0;
 }
 
@@ -295,7 +355,7 @@ function audio() {
   if (ac) return void ac.resume();
   try {
     ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = muted ? 0 : .5; master.connect(ac.destination);
-    for (const [f, v] of [[120, .035], [241, .014]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = f; g.gain.value = v; o.connect(g).connect(master); o.start(); }
+    for (const [f, v] of [[120, .02], [241, .007], [43, .09], [45.5, .09]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = f; g.gain.value = v; o.connect(g).connect(master); o.start(); }
   } catch { ac = null; }
 }
 function beep(f0, f1, dur, vol, type = 'sine', wait = 0) {
@@ -320,7 +380,7 @@ function show(next, title, msg, btn, fresh) {
 function play() { state = 'play'; $('panel').hidden = true; $('hud').hidden = false; document.activeElement?.blur(); hud(); audio(); lock(); }
 function lock() { if (!matchMedia('(pointer:coarse)').matches) try { $('view').requestPointerLock?.()?.catch?.(() => {}); } catch {} }
 function pause() { if (state === 'play') show('paused', '잠시 멈춤', `${L.name}, 키카드 ${got} / ${L.cards}. 야근령도 같이 쉬고 있습니다.`, '계속하기', true); }
-function begin(n, t) { total = t; build(n); hero.userData.head.rotation.z = 0; play(); toast(`키카드 ${L.cards}장을 모아 동관 비상계단으로 가세요`); }
+function begin(n, t) { total = t; build(n); hero.userData.head.rotation.z = 0; play(); toast(`키카드 ${L.cards}장을 모아 남관 비상계단으로 가세요`); }
 function cleared() {
   beep(300, 900, .5, .3, 'triangle');
   if (lv < LEVELS.length - 1) { save('run', { lv: lv + 1, total }); begin(lv + 1, total); return; }
@@ -395,7 +455,7 @@ function movePlayer(dt) {
 function moveGhost(g, dt) {
   if (now < 8) return 99;   // 시작 직후 8초는 봐준다
   const p = g.m.position, dist = Math.hypot(P.x - p.x, P.z - p.z);
-  const canSee = dist < 24 && sees(p.x, p.z, P.x, P.z);
+  const canSee = dist < 18 && sees(p.x, p.z, P.x, P.z);
   if (canSee) { g.seenAt = now; g.last = [cellOf(P.x), cellOf(P.z)]; }
   const was = g.mode; g.mode = decideGhost({ canSee, dist, running: P.running, sinceSeen: now - g.seenAt });
   if (g.mode === 'search' && !g.last) g.mode = 'wander';
@@ -405,9 +465,9 @@ function moveGhost(g, dt) {
   if (Math.hypot(tx - p.x, tz - p.z) < .12) {
     g.cell = g.next;
     if (g.mode !== 'wander') g.goal = null;
-    else if (!g.goal || (g.goal[0] === g.cell[0] && g.goal[1] === g.cell[1])) { const o = items[rnd(items.length)]; g.goal = Math.random() < .5 ? [o.x, o.y] : [6 + rnd(24), 14 - 8 * rnd(2)]; if (map[idx(...g.goal)] !== OPEN) g.goal = SPAWN; }
+    else if (!g.goal || (g.goal[0] === g.cell[0] && g.goal[1] === g.cell[1])) { const o = items[rnd(items.length)]; g.goal = Math.random() < .5 ? [o.x, o.y] : HALLS[rnd(HALLS.length)]; }
     const goal = g.mode === 'chase' ? [cellOf(P.x), cellOf(P.z)] : g.mode === 'search' ? g.last : g.goal;
-    // ponytail: 칸에 닿을 때마다 전체 BFS(756칸). 지도가 수십 배 커지면 A*로 교체
+    // ponytail: 칸에 닿을 때마다 전체 BFS(1296칸). 지도가 수십 배 커지면 A*로 교체
     const d = field(map, ...goal), [cx, cy] = g.cell; let best = d[idx(cx, cy)];
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = d[idx(cx + a, cy + b)]; if (v >= 0 && v < best) { best = v; g.next = [cx + a, cy + b]; } }
     tx = g.next[0] * C; tz = g.next[1] * C;
@@ -434,15 +494,15 @@ function moveCamera(x, z) {
 }
 const mc = $('map').getContext('2d');
 function drawMap() {
-  const s = 19, ox = 18, oy = 16, c = mc; rect(c, '#17479e', 0, 0, 720, 460);
-  c.strokeStyle = '#ffffff1c'; c.lineWidth = 1; c.beginPath(); for (let x = 0; x < 720; x += s) { c.moveTo(x + ox, 0); c.lineTo(x + ox, 460); } for (let y = 0; y < 460; y += s) { c.moveTo(0, y + oy); c.lineTo(720, y + oy); } c.stroke();
-  map.forEach((v, i) => { if (!seen[i]) return; const x = ox + i % W * s, y = oy + Math.floor(i / W) * s; if (v === OPEN) rect(c, '#ffffff14', x, y, s, s); else if (v === DESK) { c.strokeStyle = '#a9c8ff'; c.strokeRect(x + 2, y + 5, s - 4, s - 10); } else rect(c, v === CORE ? '#8fb4f5' : '#e9f1ff', x, y, s, s); });
+  const s = 19, ox = 18, oy = 16, c = mc; rect(c, '#17479e', 0, 0, 720, 740);
+  c.strokeStyle = '#ffffff1c'; c.lineWidth = 1; c.beginPath(); for (let x = 0; x < 720; x += s) { c.moveTo(x + ox, 0); c.lineTo(x + ox, 740); } for (let y = 0; y < 740; y += s) { c.moveTo(0, y + oy); c.lineTo(720, y + oy); } c.stroke();
+  map.forEach((v, i) => { if (!seen[i]) return; const x = ox + i % W * s, y = oy + Math.floor(i / W) * s; if (v === OPEN) rect(c, '#ffffff14', x, y, s, s); else if (v === GLASS) rect(c, '#7fa6e8', x, y, s, s); else if (v === DESK || v > TREE) { c.strokeStyle = '#a9c8ff'; c.strokeRect(x + 2, y + 5, s - 4, s - 10); } else rect(c, v === TREE ? '#7fd06a' : v === CORE ? '#8fb4f5' : '#e9f1ff', x, y, s, s); });
   const dot = (gx, gy, col, r) => { c.fillStyle = col; c.beginPath(); c.arc(ox + (gx + .5) * s, oy + (gy + .5) * s, r, 0, 7); c.fill(); };
-  rect(c, '#4dff9d', ox + EXIT[0] * s, oy + 8 * s, s, s);                      // 비상계단은 처음부터 표시
+  rect(c, '#4dff9d', ox + EXIT[0] * s, oy + (EXIT[1] + 1) * s, s, s);                      // 비상계단은 처음부터 표시
   for (const o of items) if (!o.taken && seen[idx(o.x, o.y)]) dot(o.x, o.y, o.coffee ? '#ffb27a' : '#5fe3ff', 7);
   const px = P.x / C, py = P.z / C; dot(px, py, '#ffe14a', 8);
   c.strokeStyle = '#ffe14a'; c.lineWidth = 4; c.beginPath(); c.moveTo(ox + (px + .5) * s, oy + (py + .5) * s); c.lineTo(ox + (px + .5 - Math.sin(P.yaw) * 1.1) * s, oy + (py + .5 - Math.cos(P.yaw) * 1.1) * s); c.stroke();
-  c.fillStyle = '#fff'; c.font = '700 22px "Gothic A1","Malgun Gothic",sans-serif'; c.fillText(`${L.name} 평면도 (가상)`, 20, 445); c.fillStyle = '#4dff9d'; c.fillText('■ 비상계단', 560, 445);
+  c.fillStyle = '#fff'; c.font = '700 22px "Gothic A1","Malgun Gothic",sans-serif'; c.fillText(`${L.name} 평면도 (가상)`, 20, 725); c.fillStyle = '#4dff9d'; c.fillText('■ 비상계단', 560, 725);
 }
 function step(dt) {
   now += dt; total += dt;
@@ -453,11 +513,12 @@ function step(dt) {
     if (Math.hypot(o.x * C - P.x, o.y * C - P.z) > 1.3) continue;
     o.taken = true; o.mesh.visible = false;
     if (o.coffee) { P.stam = 1; P.buzz = 8; P.tired = false; toast('믹스커피! 8초 동안 지치지 않습니다'); }
-    else { got++; hud(); toast(got === L.cards ? '동관 비상계단이 열렸습니다' : `키카드 ${got} / ${L.cards}`); }
+    else { got++; hud(); toast(got === L.cards ? '남관 비상계단이 열렸습니다' : `키카드 ${got} / ${L.cards}`); }
     [520, 660, 880].forEach((f, i) => beep(f, f, .16, .2, 'triangle', i * .08));
   }
+  if ((P.knock = (P.knock ?? 9) - dt) < 0) { P.knock = 9 + Math.random() * 14; const f = 60 + rnd(90); for (let i = 0; i < 1 + rnd(3); i++) beep(f, f * .5, .5, .12, 'triangle', i * .42); }   // 멀리서 나는 쿵 소리
   let near = 99; for (const g of ghosts) if (state === 'play') near = Math.min(near, moveGhost(g, dt));
-  const fear = Math.max(0, 1 - near / 16); $('dread').style.opacity = fear;
+  const fear = Math.max(0, 1 - near / 16); $('dread').style.opacity = fear; P.fear = fear;
   heart -= dt; if (fear > .1 && heart < 0) { heart = 1.1 - fear * .7; beep(70, 38, .16, .2 + fear * .5); }
   if (state === 'play' && Math.hypot(EXIT[0] * C - P.x, (EXIT[1] + .2) * C - P.z) < 1.5) {
     if (got >= L.cards) return cleared();
@@ -471,8 +532,8 @@ function loop(ms) {
   const dt = Math.min(.05, (ms - prev) / 1000 || 0), t = ms / 1000; prev = ms;
   const w = innerWidth, h = innerHeight, size = renderer.getSize(new THREE.Vector2());
   if (size.x !== w || size.y !== h) { renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-  const flick = !calm && Math.sin(t * 1.7) + Math.sin(t * 4.3) > 1.82 ? .72 : 1;
-  hemi.intensity = L.light * flick; world.userData.lamp.color.setScalar(flick);
+  const flick = !calm && Math.sin(t * 1.7) + Math.sin(t * 4.3) + Math.sin(t * 31) * .3 > 1.6 ? .35 : 1;
+  hemi.intensity = L.light * flick; world.userData.lamp.color.setScalar(flick); world.userData.glow.opacity = .3 * flick * flick;
   if (state === 'play') { step(dt); if (state === 'play') moveCamera(P.x, P.z); if (++frame % 6 === 0) drawMap(); }
   else if (state === 'dead') {
     deadT += dt; const g = caughtBy.m, p = g.position; hero.visible = false; g.rotation.y = Math.atan2(p.x - P.x, p.z - P.z);
@@ -482,7 +543,13 @@ function loop(ms) {
     hero.visible = true; hero.position.set(P.x, 0, P.z); hero.rotation.y = Math.PI + Math.sin(t * .8) * (calm ? 0 : .35); dance(t);
     const wide = w > 700; cam.position.set(P.x, 1.7, P.z + (wide ? 3.5 : 4)); cam.lookAt(P.x - (wide ? 1.2 : 0), wide ? 1.35 : .3, P.z);
   }
-  lamp.position.set(P.x, 2.7, P.z); renderer.render(scene, cam);
+  const front = state === 'menu' || state === 'won', fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
+  // 메뉴에서는 얼굴을 아래에서 비추고, 플레이 중에는 손전등이 시선을 따라간다
+  if (front) { lamp.position.set(P.x + .7, .7, P.z + 1.9); lamp.intensity = 1.25 * (flick < 1 ? .45 : 1); }
+  else { lamp.position.set(P.x - fx * 1.2, 2.6, P.z - fz * 1.2); lamp.intensity = .4; }
+  torch.position.set(P.x + fx * .3, 1.5, P.z + fz * .3); torch.target.position.set(P.x + fx * 6, 1.4 + Math.sin(P.pitch) * 6, P.z + fz * 6);
+  torch.intensity = front ? 0 : 3 * (!calm && (P.fear || 0) > .35 && Math.random() < P.fear * .35 ? .15 : 1);   // 야근령이 가까우면 깜빡인다
+  renderer.render(scene, cam);
 }
 
 /* 주소 끝에 #selftest 를 붙이면 콘솔에서 평면 생성 규칙을 검사한다 */
@@ -490,7 +557,7 @@ if (location.hash === '#selftest') {
   let bad = 0;
   for (const l of LEVELS) for (let i = 0; i < 300; i++) {
     const { g, items } = generate(l.cards), d = field(g, ...SPAWN);
-    if (items.filter(o => !o.coffee).length !== l.cards || items.some(o => d[idx(o.x, o.y)] < 0) || d[idx(...EXIT)] < 0 || d[idx(28, 13)] < 0 || d[idx(22, 13)] < 0) bad++;
+    if (items.filter(o => !o.coffee).length !== l.cards || items.some(o => d[idx(o.x, o.y)] < 0) || HALLS.some(h => d[idx(...h)] < 0) || d[idx(17, 15)] < 0) bad++;
     for (let x = 0; x < W; x++) if (!g[idx(x, 0)] || !g[idx(x, H - 1)]) bad++;
     for (let y = 0; y < H; y++) if (!g[idx(0, y)] || !g[idx(W - 1, y)]) bad++;
   }

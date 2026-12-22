@@ -534,12 +534,12 @@ function movePlayer(dt) {
   P.running = !!(go && run && !P.tired);
   P.stam = Math.max(0, Math.min(1, P.stam + (P.running ? (P.buzz ? 0 : -.21) : .13) * dt));
   $('bar').style.width = P.stam * 100 + '%';
-  const v = (P.running ? 6.2 : 3.7) * dt, sn = Math.sin(P.yaw), cs = Math.cos(P.yaw);
+  const v = (P.running ? 7.2 : 4.2) * dt, sn = Math.sin(P.yaw), cs = Math.cos(P.yaw);
   const dx = (-sn * f + cs * s) * v, dz = (-cs * f - sn * s) * v;
   if (free(P.x + dx, P.z, .5)) P.x += dx;
   if (free(P.x, P.z + dz, .5)) P.z += dz;
   if (go) {
-    const was = Math.floor(P.phase / Math.PI); P.phase += dt * (P.running ? 13 : 8.5);
+    const was = Math.floor(P.phase / Math.PI); P.phase += dt * (P.running ? 15 : 9.7);
     if (Math.floor(P.phase / Math.PI) !== was) beep(90, 45, .08, P.running ? .3 : .13, 'triangle');
     let a = Math.atan2(-dx, -dz) - hero.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); hero.rotation.y += a * Math.min(1, dt * 12);
   }

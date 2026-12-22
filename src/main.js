@@ -327,7 +327,7 @@ for (const parts of Object.values(office)) for (const o of parts) {
   if (o.material.name === 'fabric') o.material = cloth; if (o.material.name === 'wood') o.material = veneer;
   o.geometry.userData.keep = o.material.userData.keep = lit.userData.keep = true;
 }
-// 같은 모델은 한 번에 그리고, 안개에 묻히는 거리(32m) 밖은 뺀다
+// 같은 모델은 한 번에 그리고, 설정한 거리 밖은 뺀다
 function place(name, spots, material) {
   for (const o of office[name]) {
     const mesh = new THREE.InstancedMesh(o.geometry, material || o.material, spots.length); mesh.frustumCulled = false; mesh.count = 0;
@@ -336,7 +336,7 @@ function place(name, spots, material) {
 }
 function cull() {
   for (const m of world.userData.crowd) {
-    let n = 0; for (const s of m.userData.spots) if (Math.hypot(s.elements[12] - P.x, s.elements[14] - P.z) < 32) m.setMatrixAt(n++, s);
+    let n = 0; for (const s of m.userData.spots) if (Math.hypot(s.elements[12] - P.x, s.elements[14] - P.z) < opt.far) m.setMatrixAt(n++, s);
     m.count = n; m.instanceMatrix.needsUpdate = true;
   }
 }
@@ -507,21 +507,21 @@ function build(n) {
     return { m, cell: [x, y], next: [x, y], goal: null, last: null, seenAt: -Infinity, heardAt: -Infinity, yell: -Infinity, mode: 'wander', phase: 0, rage: 0, tick: -9 };
   });
   Object.assign(P, { x: SPAWN[0] * C, z: SPAWN[1] * C, yaw: Math.PI, pitch: -.04, ty: Math.PI, tp: 0, vx: 0, vz: 0, spd: 0, eye: 1.85, camD: 0, stam: 1, rest: 0, buzz: 0, breath: 0, fear: 0, phase: 0, noise: 0,
-    running: false, tired: false, duck: false, crouch: false, hidden: false, locker: null, inside: 0, light: true, batt: 1, glare: 1, out: 0, blackout: 45 + rnd(40), told: -9 });
+    running: false, tired: false, duck: false, crouch: false, hidden: false, locker: null, inside: 0, sprint: false, light: true, batt: 1, glare: 1, out: 0, blackout: 45 + rnd(40), told: -9 });
   world.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = !o.material.isMeshBasicMaterial && !o.material.transparent && !o.userData.flat; } });
   hero.rotation.y = Math.PI; now = 0;
 }
 
 /* ───────── 소리 ───────── */
-let ac, master, hush, drone, muted = false;
-const volume = () => { if (master) master.gain.value = muted ? 0 : .5 * opt.vol; };
+let ac, master, amb, mon, hush, drone, muted = false;
+const volume = () => { if (!master) return; master.gain.value = muted ? 0 : .5 * opt.vol; amb.gain.value = opt.amb; mon.gain.value = opt.mon; };
 function audio() {
   if (ac) return void ac.resume();
   try {
-    ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); volume(); master.connect(ac.destination);
+    ac = new (window.AudioContext || window.webkitAudioContext)(); [master, amb, mon] = [0, 0, 0].map(() => ac.createGain()); volume(); master.connect(ac.destination); amb.connect(master); mon.connect(master);
     hush = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = hush.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const hum = (f, v, out) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = f; g.gain.value = v; o.connect(g).connect(out); o.start(); };
-    for (const [f, v] of [[120, .02], [241, .007], [43, .06], [45.5, .06]]) hum(f, v, master);
+    for (const [f, v] of [[120, .02], [241, .007], [43, .06], [45.5, .06]]) hum(f, v, amb);
     drone = ac.createGain(); drone.gain.value = 0; drone.connect(master); for (const f of [98, 104, 147]) hum(f, .09, drone);   // 쫓길 때만 커지는 불협화음
   } catch { ac = null; }
 }
@@ -535,7 +535,7 @@ function puff(freq, dur, vol, out = master, type = 'lowpass') {
 }
 // 비명: 서로 어긋난 톱니파를 떨리게 하고 일그러뜨린 뒤 거친 숨을 섞는다
 const crush = new Float32Array(257).map((_, i) => Math.tanh((i / 128 - 1) * 9));
-function scream(dur, vol, out = master) {
+function scream(dur, vol, out = mon) {
   if (!ac) return;
   const t = ac.currentTime, g = ac.createGain(), w = ac.createWaveShaper(), q = ac.createBiquadFilter(); w.curve = crush; q.type = 'bandpass'; q.frequency.value = 1500; q.Q.value = .8;
   g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(vol, t + .04); g.gain.setValueAtTime(vol, t + dur * .6); g.gain.exponentialRampToValueAtTime(.001, t + dur); w.connect(q).connect(g).connect(out);
@@ -551,7 +551,7 @@ function voice(g) {
   if (!ac) return;
   const p = g.m.position;
   if (!g.pan) {
-    g.pan = ac.createPanner(); g.pan.panningModel = 'HRTF'; g.pan.refDistance = 2.5; g.pan.rolloffFactor = 1.5; g.pan.connect(master);
+    g.pan = ac.createPanner(); g.pan.panningModel = 'HRTF'; g.pan.refDistance = 2.5; g.pan.rolloffFactor = 1.5; g.pan.connect(mon);
     g.hiss = ac.createOscillator(); g.hiss.type = 'sawtooth'; g.croak = ac.createGain();   // 목을 긁는 '끄으으으' 소리
     const q = ac.createBiquadFilter(), hi = ac.createBiquadFilter(); q.type = 'bandpass'; q.frequency.value = 750; q.Q.value = 1.6; hi.type = 'highpass'; hi.frequency.value = 260; g.hiss.connect(q).connect(hi).connect(g.croak).connect(g.pan); g.hiss.start();
   }
@@ -570,7 +570,57 @@ function beep(f0, f1, dur, vol, type = 'sine', wait = 0) {
 const P = {}; let state = 'menu', now = 0, total = 0, heart = 0, caughtBy, deadT = 0, toastT;
 const load = k => { try { return JSON.parse(localStorage.getItem('endless-office-' + k)); } catch { return null; } };
 const save = (k, v) => { try { localStorage.setItem('endless-office-' + k, JSON.stringify(v)); } catch {} };
-const opt = { sens: 1, fov: 72, vol: 1, bob: !calm, third: false, ...load('opt') }; let nearest = [];
+/* ───────── 설정 ───────── */
+const BINDS = { forward: ['앞으로', 'KeyW'], back: ['뒤로', 'KeyS'], left: ['왼쪽', 'KeyA'], right: ['오른쪽', 'KeyD'], run: ['달리기', 'ShiftLeft'], duck: ['앉기', 'KeyC'], use: ['숨기', 'KeyE'], light: ['손전등', 'KeyF'], map: ['지도', 'KeyM'], view: ['시점 전환', 'KeyV'], mute: ['소리 끄기', 'KeyN'], pause: ['일시정지', 'KeyP'] };
+const QUALITY = { low: { res: .6, shadow: 0, far: 18, lights: 2 }, mid: { res: .85, shadow: 512, far: 26, lights: 3 }, high: { res: 1, shadow: 1024, far: 34, lights: 5 } };
+const defaults = () => ({ quality: matchMedia('(pointer:coarse)').matches ? 'low' : 'high', ...QUALITY[matchMedia('(pointer:coarse)').matches ? 'low' : 'high'], bright: 1, grain: true, fov: 72, bob: !calm, third: false, minimap: true, fps: false,
+  vol: 1, amb: 1, mon: 1, sens: 1, invert: false, runToggle: false, duckHold: false, keys: Object.fromEntries(Object.entries(BINDS).map(([k, v]) => [k, v[1]])) });
+const opt = { ...defaults(), ...load('opt') }; opt.keys = { ...defaults().keys, ...opt.keys };
+const pct = v => Math.round(v * 100) + '%';
+// [값 이름, 표시 이름, 종류, 범위 또는 선택지, 표시 방법]
+const ROWS = [['그래픽'],
+  ['quality', '전체 품질', 'pick', { low: '낮음 (휴대폰, 내장 그래픽)', mid: '보통', high: '높음', custom: '직접 설정' }],
+  ['res', '해상도', 'range', [.4, 1, .05], pct], ['shadow', '손전등 그림자', 'pick', { 0: '끔', 512: '보통', 1024: '높음' }], ['far', '가구가 보이는 거리', 'range', [12, 40, 1], v => v + 'm'], ['lights', '실시간 조명 수', 'range', [1, 5, 1], v => v + '개'],
+  ['화면'], ['bright', '밝기', 'range', [.6, 1.8, .05], pct], ['fov', '시야각', 'range', [55, 95, 1], v => v + '°'], ['third', '3인칭 시점', 'check'], ['minimap', '미니맵 항상 표시', 'check'], ['bob', '걸을 때 흔들림', 'check'], ['grain', '화면 노이즈', 'check'], ['fps', 'FPS 표시', 'check'],
+  ['소리'], ['vol', '전체 음량', 'range', [0, 1.6, .05], pct], ['amb', '배경음', 'range', [0, 1.5, .05], pct], ['mon', '야근령 소리', 'range', [0, 1.5, .05], pct],
+  ['조작'], ['sens', '시점 감도', 'range', [.2, 3, .05], v => v.toFixed(2)], ['invert', '상하 반전', 'check'], ['runToggle', '달리기: 한 번 눌러 유지', 'check'], ['duckHold', '앉기: 누르는 동안만', 'check']];
+const keyName = c => ({ ShiftLeft: 'Shift', ShiftRight: '오른쪽 Shift', ControlLeft: 'Ctrl', AltLeft: 'Alt', Space: 'Space', CapsLock: 'Caps' }[c] || c.replace(/^(Key|Digit)/, ''));
+function applyOpts() {
+  save('opt', opt); volume();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75) * opt.res); renderer.toneMappingExposure = 1.7 * opt.bright;
+  torch.castShadow = opt.shadow > 0;
+  if (opt.shadow && torch.shadow.mapSize.x !== opt.shadow) { torch.shadow.mapSize.set(opt.shadow, opt.shadow); torch.shadow.map?.dispose(); torch.shadow.map = null; }
+  pool.forEach((l, i) => l.visible = i < opt.lights);
+  $('grain').hidden = !opt.grain; $('fps').hidden = !opt.fps; $('map').hidden = !opt.minimap && !$('map').classList.contains('big');
+  for (const e of document.querySelectorAll('[data-k]')) e.textContent = keyName(opt.keys[e.dataset.k]);
+}
+let waiting;   // 새 키를 기다리는 동작 이름
+function drawOpts() {
+  const box = $('rows'), at = document.activeElement?.id; box.textContent = ''; let into = box;
+  const el = (tag, props, parent) => parent.appendChild(Object.assign(document.createElement(tag), props));
+  const row = (name, id) => { const r = el('div', { className: 'row' }, into); el('label', { textContent: name, htmlFor: id }, r); return r; };
+  for (const [key, name, kind, range, fmt] of ROWS) {
+    if (!name) { el('h3', { textContent: key }, box); continue; }
+    const id = 'o-' + key, r = row(name, id), set = v => { opt[key] = v; if (key === 'quality') Object.assign(opt, QUALITY[v]); else if (key in QUALITY.low) opt.quality = 'custom'; applyOpts(); };
+    if (kind === 'check') { const e = el('input', { id, type: 'checkbox', checked: opt[key] }, r); e.onchange = () => set(e.checked); }
+    else if (kind === 'pick') { const e = el('select', { id }, r); for (const [v, t] of Object.entries(range)) el('option', { value: v, textContent: t }, e); e.value = opt[key]; e.onchange = () => { set(key === 'shadow' ? +e.value : e.value); drawOpts(); }; }
+    else { const e = el('input', { id, type: 'range', min: range[0], max: range[1], step: range[2] }, r), o = el('output', { textContent: fmt(opt[key]) }, r); e.value = opt[key]; e.oninput = () => { set(+e.value); o.textContent = fmt(+e.value); $('o-quality').value = opt.quality; }; }
+  }
+  into = el('div', { className: 'keys' }, box); el('h3', { textContent: '키 변경 (누른 뒤 새 키 입력, Esc 취소)' }, into);
+  for (const [k, [name]] of Object.entries(BINDS)) el('button', { id: 'k-' + k, textContent: waiting === k ? '키를 누르세요…' : keyName(opt.keys[k]), onclick: () => { waiting = k; drawOpts(); } }, row(name, 'k-' + k));
+  if (at) $(at)?.focus();
+}
+$('bOpts').onclick = () => { waiting = null; drawOpts(); $('opts').showModal(); };
+$('oClose').onclick = () => $('opts').close(); $('opts').onclose = () => { waiting = null; };
+$('oReset').onclick = () => { waiting = null; Object.assign(opt, defaults()); applyOpts(); drawOpts(); };
+$('oFull').hidden = !document.fullscreenEnabled; $('oFull').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+$('opts').addEventListener('keydown', e => {
+  if (!waiting) return;
+  e.preventDefault(); e.stopPropagation(); const mine = opt.keys[waiting];
+  if (/^(Arrow|Meta|Tab|F\d)/.test(e.code) || !e.code) return;                    // 방향키는 늘 이동·시점용
+  if (e.code !== 'Escape') { for (const k in opt.keys) if (opt.keys[k] === e.code) opt.keys[k] = mine; opt.keys[waiting] = e.code; applyOpts(); }   // 이미 쓰는 키면 서로 맞바꾼다
+  waiting = null; drawOpts();
+}, true); let nearest = [];
 const clock = s => `${Math.floor(s / 60)}분 ${String(Math.floor(s % 60)).padStart(2, '0')}초`;
 function toast(s, ms = 2600) { $('toast').textContent = s; $('toast').style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => $('toast').style.opacity = 0, ms); }
 function hud() { $('floor').textContent = L.name; $('cards').textContent = `키카드 ${got} / ${L.cards}`; }
@@ -598,7 +648,7 @@ function cleared() {
 
 /* ───────── 입력 ───────── */
 const keys = new Set(); let stick, look;
-const turn = (dx, dy, k) => { k *= opt.sens; P.yaw -= dx * k; P.pitch = Math.max(-1.35, Math.min(1.35, P.pitch - dy * k)); };
+const turn = (dx, dy, k) => { k *= opt.sens; P.yaw -= dx * k; P.pitch = Math.max(-1.35, Math.min(1.35, P.pitch - (opt.invert ? -dy : dy) * k)); };
 const lockerNear = () => lockers.find(l => Math.hypot(l.px - P.x, l.pz - P.z) < 1.8);
 function use() {   // 캐비닛에 들어가거나 나온다
   const l = P.locker || lockerNear(); if (!l) return;
@@ -609,24 +659,20 @@ function use() {   // 캐비닛에 들어가거나 나온다
   const out = Math.atan2(l.dx, l.dy); P.yaw = P.ty = P.out0 = out + Math.PI * 2 * Math.round((P.yaw - out) / Math.PI / 2);
 }
 const duck = () => P.duck = !P.locker && !P.crouch, flash = () => { P.light = !P.light; beep(P.light ? 1500 : 900, 500, .03, .15, 'square'); };
-for (const [id, key] of [['oSens', 'sens'], ['oFov', 'fov'], ['oVol', 'vol'], ['oBob', 'bob']]) {
-  const e = $(id), flag = e.type === 'checkbox'; if (flag) e.checked = opt[key]; else e.value = opt[key];
-  e.oninput = () => { opt[key] = flag ? e.checked : +e.value; save('opt', opt); volume(); };
-}
-$('grain').style.background = `url(${tex(128, 128, c => speck(c, 128, 128, 5000, .5)).image.toDataURL()})`;
 function drawStick() { const e = $('stick'); e.hidden = !stick; if (!stick) return; const k = Math.min(1, 1.3 / (Math.hypot(stick.dx, stick.dy) || 1)); e.style.left = stick.x + 'px'; e.style.top = stick.y + 'px'; e.firstChild.style.transform = `translate(${stick.dx * k * 50}px,${stick.dy * k * 50}px)`; }
 $('go').onclick = () => { if (state === 'paused') return play(); if (state === 'over') return begin(lv, total); const r = state === 'menu' && load('run'); r && LEVELS[r.lv] ? begin(r.lv, +r.total || 0) : begin(0, 0); };
 $('fresh').onclick = () => { save('run', null); begin(0, 0); };
-const bigMap = () => $('map').classList.toggle('big'), view = () => { opt.third = !opt.third; save('opt', opt); };
+const bigMap = () => { $('map').classList.toggle('big'); applyOpts(); }, view = () => { opt.third = !opt.third; save('opt', opt); };
 $('bMap').onclick = bigMap; $('bCam').onclick = view; $('bPause').onclick = pause; $('bDuck').onclick = duck; $('bUse').onclick = use; $('bLight').onclick = flash;
 addEventListener('keydown', e => {
   if (state !== 'play') return;
   if (/^(Arrow|Space|Tab)/.test(e.code)) e.preventDefault();
   keys.add(e.code); if (e.repeat) return;
-  if (e.code === 'KeyM') bigMap(); if (e.code === 'KeyV') view(); if (e.code === 'KeyC') duck(); if (e.code === 'KeyE') use(); if (e.code === 'KeyF') flash(); if (e.code === 'KeyP' || e.code === 'Escape') pause();
-  if (e.code === 'KeyN') { muted = !muted; volume(); toast(muted ? '소리 끔' : '소리 켬'); }
+  const is = k => e.code === opt.keys[k];
+  if (is('map')) bigMap(); if (is('view')) view(); if (is('duck')) opt.duckHold ? P.duck = !P.locker : duck(); if (is('use')) use(); if (is('light')) flash(); if (is('run')) P.sprint = !P.sprint; if (is('pause') || e.code === 'Escape') pause();
+  if (is('mute')) { muted = !muted; volume(); toast(muted ? '소리 끔' : '소리 켬'); }
 });
-addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('keyup', e => { keys.delete(e.code); if (opt.duckHold && e.code === opt.keys.duck) P.duck = false; });
 addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => document.hidden && pause());
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) pause(); });
@@ -687,16 +733,16 @@ function hideInside(dt) {
   P.yaw = Math.max(P.out0 - .8, Math.min(P.out0 + .8, P.yaw)); P.pitch = Math.max(-.5, Math.min(.5, P.pitch));
   P.stam = Math.min(1, P.stam + .2 * dt); P.noise = P.inside > 20 ? 15 : 0;
   if (P.inside > 13 && (P.breath -= dt) < 0) { P.breath = P.inside > 20 ? .7 : 1.4; puff(750, .45, P.inside > 20 ? .35 : .15, master, 'bandpass'); }
-  hero.position.set(P.x, 0, P.z); bars();
-  $('pose').textContent = P.inside > 20 ? '숨소리가 새어 나갑니다! E 나가기' : P.inside > 13 ? '숨이 찹니다. E 나가기' : '캐비닛에 숨음. E 나가기';
+  const exit = keyName(opt.keys.use) + ' 나가기'; hero.position.set(P.x, 0, P.z); bars();
+  $('pose').textContent = P.inside > 20 ? '숨소리가 새어 나갑니다! ' + exit : P.inside > 13 ? '숨이 찹니다. ' + exit : '캐비닛에 숨음. ' + exit;
 }
 function movePlayer(dt) {
   if (P.locker) return hideInside(dt);
   const k = (...a) => a.some(c => keys.has(c)) ? 1 : 0;
   P.yaw += (k('ArrowLeft') - k('ArrowRight')) * 2.4 * opt.sens * dt;
-  let f = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'), s = k('KeyD') - k('KeyA'), run = k('ShiftLeft', 'ShiftRight');
+  const b = opt.keys; let f = k(b.forward, 'ArrowUp') - k(b.back, 'ArrowDown'), s = k(b.right) - k(b.left), run = opt.runToggle ? P.sprint : k(b.run);
   if (stick) { f = -stick.dy; s = stick.dx; run = Math.hypot(f, s) > 1.15; }
-  const len = Math.hypot(f, s), go = len > .15; if (len > 1) { f /= len; s /= len; } if (!go) f = s = 0;
+  const len = Math.hypot(f, s), go = len > .15; if (len > 1) { f /= len; s /= len; } if (!go) { f = s = 0; if (!k(b.run)) P.sprint = false; }
   if (run && go) P.duck = false;                                             // 달리면 일어난다
   P.hidden = P.crouch && touches(P.x, P.z, .1, standing);                    // 몸이 책상 밑에 들어가야 숨은 것
   P.crouch = P.duck || (P.crouch && touches(P.x, P.z, R - .03, standing));   // 머리 위에 책상이 있으면 일어설 수 없다
@@ -721,7 +767,7 @@ function movePlayer(dt) {
   hero.position.set(P.x, 0, P.z); hero.scale.y += ((P.crouch ? .62 : 1) - hero.scale.y) * ease(12, dt); animate(hero, P.phase, Math.min(.95, P.spd * .14));
   if (P.light) P.batt = Math.max(0, P.batt - dt / 200);
   bars();
-  $('pose').textContent = P.hidden ? '책상 밑에 숨음' : lockerNear() ? 'E 캐비닛에 숨기' : touches(P.x, P.z, .75, v => UNDER[v] ? standing(v) : NONE) ? (P.crouch ? '책상 밑으로 들어가면 숨습니다' : 'C 앉아서 책상 밑에 숨기') : P.crouch ? '웅크림' : '';
+  $('pose').textContent = P.hidden ? '책상 밑에 숨음' : lockerNear() ? keyName(opt.keys.use) + ' 캐비닛에 숨기' : touches(P.x, P.z, .75, v => UNDER[v] ? standing(v) : NONE) ? (P.crouch ? '책상 밑으로 들어가면 숨습니다' : keyName(opt.keys.duck) + ' 앉아서 책상 밑에 숨기') : P.crouch ? '웅크림' : '';
   const cx = cellOf(P.x), cy = cellOf(P.z);
   for (let y = Math.max(0, cy - 3); y <= Math.min(H - 1, cy + 3); y++) for (let x = Math.max(0, cx - 3); x <= Math.min(W - 1, cx + 3); x++) seen[idx(x, y)] = 1;
 }
@@ -829,7 +875,7 @@ function tubesNear(flick, t) {
     tubes.setColorAt(o.i, col.setScalar(k)); tubes.instanceColor.needsUpdate = true;
   });
 }
-let prev = 0, frame = 0;
+let prev = 0, frame = 0, shots = 0, since = 0;
 function loop(ms) {
   requestAnimationFrame(loop);
   const dt = Math.max(.001, Math.min(.05, (ms - prev) / 1000 || 0)), t = ms / 1000; prev = ms;
@@ -837,6 +883,7 @@ function loop(ms) {
   if (size.x !== w || size.y !== h) { renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   if (frame % 12 === 0) cull();
   $('slats').hidden = state !== 'play' || !P.locker;
+  if (opt.fps && (shots++, ms - since > 500)) { $('fps').textContent = Math.round(shots * 1000 / (ms - since)) + ' FPS'; shots = 0; since = ms; }
   const fov = opt.fov + (state === 'play' && P.running && opt.bob ? 7 : 0);
   if (Math.abs(cam.fov - fov) > .05) { cam.fov += (fov - cam.fov) * ease(8, dt); cam.updateProjectionMatrix(); }
   const flick = P.out > 0 ? .06 : !calm && Math.sin(t * 1.7) + Math.sin(t * 4.3) + Math.sin(t * 31) * .3 > 1.6 ? .35 : 1;
@@ -888,6 +935,6 @@ if (location.hash === '#selftest') {
   console.log(bad ? `selftest 실패 ${bad}` : `selftest 통과: 평면 ${LEVELS.length * 300}개`);
   window.dev = { P, keys, opt, moveGhost, touches, standing, pause, use, stalk, begin, step, loop, renderer, get s() { return { state, lv, got, items, lockers, ghosts, now, map }; } };
 }
-build(0); $('go').disabled = false; $('go').textContent = '탈출 시작';
+applyOpts(); build(0); $('go').disabled = false; $('go').textContent = '탈출 시작';
 { const r = load('run'); if (r && LEVELS[r.lv]) { $('go').textContent = LEVELS[r.lv].name + '부터 이어하기'; $('fresh').hidden = false; } }
 requestAnimationFrame(loop);

@@ -24,8 +24,6 @@ body{margin:0;background:var(--ink);color:var(--paper);font:500 16px/1.55 "Gothi
 #pose{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);width:max-content;max-width:86vw;font-weight:700;background:#1d1a0ccc;padding:5px 12px}#pose:empty{display:none}
 #stick{position:fixed;width:120px;height:120px;margin:-60px;border:2px solid #f3e6a266;border-radius:50%;pointer-events:none}
 #stick i{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:#f3e6a288}
-#opts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center;max-width:340px;margin:0 0 12px;font-size:15px}
-#opts input{accent-color:var(--paper);width:100%;height:24px;margin:0}#opts input[type=checkbox]{width:24px}
 h1,h2{font:400 clamp(44px,8vw,92px)/1.02 "Black Han Sans","Malgun Gothic",sans-serif;margin:0 0 14px;word-break:keep-all}
 h2{font-size:clamp(36px,6vw,60px)}
 p{margin:0 0 14px;word-break:keep-all;max-width:34em}
@@ -52,6 +50,19 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
 #btns{position:absolute;right:14px;bottom:16px;pointer-events:auto;text-align:right}@media not all and (any-pointer:coarse){#btns{display:none}}
 #btns button{background:#1d1a0ccc;color:var(--paper);padding:0 16px;margin:6px 0 0 6px}
 @media(max-width:700px){#stam{bottom:84px}#toast{bottom:190px}#pose{bottom:160px}#btns button{padding:0 11px;font-size:15px;margin-left:4px}#panel{align-items:flex-end;background:linear-gradient(0deg,#1d1a0cfa 45%,#1d1a0caa 65%,transparent 90%)}#panel>div{margin:auto 0 0}}
+#fps{position:absolute;left:18px;top:122px;font-size:14px;opacity:.8}
+#opts{width:min(620px,96vw);max-height:92vh;padding:20px clamp(14px,4vw,28px) 0;border:1px solid #6b613a;border-radius:8px;background:#1d1a0c;color:var(--paper);overflow:auto;user-select:none}
+#opts::backdrop{background:#000a}
+#opts h2{font-size:36px;margin:0 0 6px}
+#opts h3{font-size:16px;margin:18px 0 6px;padding-bottom:4px;border-bottom:1px solid #4b4424}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 52px;gap:12px;align-items:center;min-height:38px;font-size:15px}
+.row small{font-size:12px}.row output{text-align:right;font-variant-numeric:tabular-nums}
+.row input{accent-color:var(--paper);width:100%;height:24px;margin:0}.row input[type=checkbox]{width:24px}
+.row select,.row button{font:inherit;min-height:34px;padding:0 10px;margin:0;border:1px solid #6b613a;border-radius:4px;background:#332e18;color:var(--paper)}
+.row :focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#optB{position:sticky;bottom:0;margin-top:16px;padding:12px 0 8px;background:#1d1a0c}
+@media not all and (any-pointer:fine){.keys{display:none}}
+#optB button{margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -64,7 +75,7 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
   <div id="top"><div id="floor"></div><div id="cards"></div><div id="time"></div></div>
   <canvas id="map" width="720" height="740" aria-label="지나온 곳이 그려지는 평면도"></canvas>
   <div id="toast" role="status"></div>
-  <div id="aim"></div><div id="pose"></div>
+  <div id="fps" hidden></div><div id="aim"></div><div id="pose"></div>
   <div id="stam"><span>체력</span><i><b id="bar"></b></i><span>손전등</span><i><b id="batt"></b></i></div>
   <div id="btns"><button id="bUse">숨기</button><button id="bDuck">앉기</button><button id="bLight">손전등</button><button id="bMap">지도</button><button id="bCam">시점</button><button id="bPause">멈춤</button></div>
 </div>
@@ -72,24 +83,23 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
 <div id="panel"><div>
   <h1 id="ttl">무한야근 대탈출</h1>
   <p id="msg">잠깐 졸았을 뿐인데 사무실이 끝없이 이어집니다. 키카드를 모아 비상계단을 열고, 야근령에게 잡히기 전에 11층에서 1층까지 내려가 퇴근하세요.</p>
-  <button id="go" disabled>불러오는 중…</button><button id="fresh" class="sub" hidden>11층부터 다시</button>
+  <button id="go" disabled>불러오는 중…</button><button id="fresh" class="sub" hidden>11층부터 다시</button><button id="bOpts" class="sub">설정</button>
   <dl id="help">
-    <dt>이동</dt><dd>WASD, 터치는 화면 왼쪽 끌기</dd>
+    <dt>이동</dt><dd><b data-k="forward"></b> <b data-k="left"></b> <b data-k="back"></b> <b data-k="right"></b>, 터치는 화면 왼쪽 끌기</dd>
     <dt>둘러보기</dt><dd>마우스 또는 좌우 화살표, 터치는 오른쪽 끌기</dd>
-    <dt>달리기</dt><dd>Shift, 터치는 끝까지 밀기</dd>
-    <dt>앉기</dt><dd>C. 앉은 채 책상 밑으로 들어가면 숨습니다</dd>
-    <dt>숨기</dt><dd>E. 초록 불이 켜진 캐비닛. 들어가는 걸 들키면 끌려 나옵니다</dd>
-    <dt>손전등</dt><dd>F. 켜 두면 멀리서도 들킵니다</dd>
-    <dt>기타</dt><dd>M 지도, V 시점, N 소리, P 멈춤</dd>
+    <dt>달리기</dt><dd><b data-k="run"></b>, 터치는 끝까지 밀기</dd>
+    <dt>앉기</dt><dd><b data-k="duck"></b>. 앉은 채 책상 밑으로 들어가면 숨습니다</dd>
+    <dt>숨기</dt><dd><b data-k="use"></b>. 초록 불이 켜진 캐비닛. 들어가는 걸 들키면 끌려 나옵니다</dd>
+    <dt>손전등</dt><dd><b data-k="light"></b>. 켜 두면 멀리서도 들킵니다</dd>
+    <dt>기타</dt><dd><b data-k="map"></b> 지도, <b data-k="view"></b> 시점, <b data-k="mute"></b> 소리, <b data-k="pause"></b> 멈춤</dd>
   </dl>
-  <div id="opts">
-    <label for="oSens">시점 감도</label><input id="oSens" type="range" min=".3" max="2.5" step=".1">
-    <label for="oFov">시야각</label><input id="oFov" type="range" min="55" max="95" step="1">
-    <label for="oVol">음량</label><input id="oVol" type="range" min="0" max="1.6" step=".1">
-    <label for="oBob">걸을 때 흔들림</label><input id="oBob" type="checkbox">
-  </div>
   <small>등장하는 회사, 건물, 인물은 모두 지어낸 것입니다.</small>
 </div></div>
+<dialog id="opts" aria-labelledby="optT">
+  <h2 id="optT">설정</h2>
+  <div id="rows"></div>
+  <div id="optB"><button id="oFull" class="sub">전체 화면</button><button id="oReset" class="sub">기본값으로</button><button id="oClose">닫기</button></div>
+</dialog>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
 <script type="module" src="./src/main.js"></script>
 </body>

@@ -3,18 +3,19 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const JOINTS = {   // 이름: [부모, 쉬는 자세의 위치]
+export const JOINTS = {   // 이름: [부모, 쉬는 자세의 위치]
   hips: [null, 0, .95, 0], spine: ['hips', 0, 1.08, 0], chest: ['spine', 0, 1.28, 0], head: ['chest', 0, 1.56, .01],
   armL: ['chest', -.2, 1.47, 0], foreL: ['armL', -.232, 1.18, .005], handL: ['foreL', -.246, .925, -.01],
   armR: ['chest', .2, 1.47, 0], foreR: ['armR', .232, 1.18, .005], handR: ['foreR', .246, .925, -.01],
   thighL: ['hips', -.095, .92, 0], shinL: ['thighL', -.1, .5, -.005], footL: ['shinL', -.1, .09, .02],
   thighR: ['hips', .095, .92, 0], shinR: ['thighR', .1, .5, -.005], footR: ['shinR', .1, .09, .02],
 };
-const NAMES = Object.keys(JOINTS), { PI } = Math;
-const bell = (v, c, w) => Math.exp(-(((v - c) / w) ** 2)), ramp = (v, a, b) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const { PI } = Math;
+export const bell = (v, c, w) => Math.exp(-(((v - c) / w) ** 2)), ramp = (v, a, b) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export function makeHero({ tex, rect, speck, shade }) {
-  const parts = new Map();
+/* 재단 도구: 표면을 만들어 재질별로 모으고(put, grid, loft), 마지막에 뼈대에 묶는다(sew) */
+export function tailor(joints, { tex, rect, speck }) {
+  const NAMES = Object.keys(joints), parts = new Map();
   const put = (m, geo, w) => {   // w(x, y, z) → { 뼈: 비중 }
     const p = geo.attributes.position, id = [], we = [];
     for (let i = 0; i < p.count; i++) {
@@ -50,17 +51,44 @@ export function makeHero({ tex, rect, speck, shade }) {
   const weave = (col, line) => { const t = tex(128, 128, c => { rect(c, col, 0, 0, 128, 128); c.globalAlpha = .16; c.strokeStyle = line; for (let i = -128; i < 128; i += 4) { c.beginPath(); c.moveTo(i, 128); c.lineTo(i + 128, 0); c.stroke(); } c.globalAlpha = 1; speck(c, 128, 128, 900, .06); }); t.repeat.set(5, 9); return t; };
   const cloth = (col, line, roughness = .92) => { const map = weave(col, line); return new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .6, roughness, side: THREE.DoubleSide }); };
   const plain = (color, roughness, o) => new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide, ...o });
+  // 몸판 앞면의 z. 주름까지 따라가야 위에 붙인 천이 파묻히지 않는다
+  const facing = (J, drape) => { const dense = Array.from({ length: 201 }, (_, i) => ringAt(J, i / 200)); return (x, y) => {
+    let i = dense.findIndex(r => r[0] >= y); i = i < 1 ? 200 : i; const a = dense[i - 1], t = Math.min(1, (y - a[0]) / (dense[i][0] - a[0])), r = a.map((v, k) => v + (dense[i][k] - v) * t);
+    const e = Math.min(1, Math.abs(x) / r[3]) ** (r[6] / 2), d = drape(PI - Math.sign(x) * Math.asin(e), y); return r[2] - (r[4] + d) * Math.sqrt(1 - e * e) ** (2 / r[6]);
+  }; };
+  /* 바지, 구두 */
+  const lower = ({ wool, stripe, leather, sole, loose = 0, crease = 1 }) => {
+  for (const [k, S] of [[-1, 'L'], [1, 'R']]) {
+    const leg = (x, y) => { const lo = 1 - ramp(y, .43, .57), up = ramp(y, .76, .97) * .85; return { ['shin' + S]: lo, ['thigh' + S]: (1 - lo) * (1 - up), hips: up }; };
+    const R = [[.035, .103, .0, .064, .078, .066], [.06, .103, .002, .061, .072, .066], [.13, .102, .006, .061, .066, .068], [.3, .101, .006, .067, .07, .078], [.5, .1, -.003, .073, .08, .079], [.68, .098, -.002, .083, .092, .092], [.8, .094, .002, .09, .1, .11], [.88, .091, .006, .094, .094, .118], [.96, .086, .006, .086, .08, .1]].map(r => [r[0], k * r[1], ...r.slice(2)]);
+    const fold = (q, y) => loose * (1 - ramp(y, .7, .85)) + .0055 * bell(y, .5, .08) * Math.sin(y * 130 + Math.sin(q) * 2) * (1.2 + Math.cos(q)) / 2 + .0065 * crease * bell(y, .1, .055) * Math.sin(y * 165 + Math.sin(q + k) * 1.6) + .002 * Math.sin(y * 34 + q * 2) + .007 * bell(q, PI, .13) * ramp(y, .1, .2) * (1 - ramp(y, .66, .8));   // 앞 주름
+    loft(wool, leg, R, { n: 44, sub: 9, fold });
+    if (stripe) loft(stripe, leg, R, { n: 3, sub: 9, fold, from: k * PI / 2 - .13, to: k * PI / 2 + .13, off: .0012 });   // 옆줄
+    const shoe = g => [[-.212, .024, .008, .01], [-.205, .029, .019, .026], [-.175, .034, .028, .041], [-.12, .04, .036, .047], [-.06, .052, .05, .042], [0, .068, .064, .037], [.05, .064, .06, .036], [.078, .05, .044, .029], [.086, .044, .018, .013]].map(([z, y, ry, rx]) => [z, y, k * (.106 + .008 * ramp(-z, 0, .2)), ry + g, rx + g, rx + g, 2.4]);
+    loft(leather, 'foot' + S, shoe(0), { axis: 'z', n: 28, floor: .012 });
+    loft(sole, 'foot' + S, shoe(.003).map(r => [r[0], .008, r[2], .011, r[4], r[5], 3]), { axis: 'z', n: 28, floor: 0 });
+  }
+  };
+  const sew = scale => {
+    const g = new THREE.Group(), bones = {};
+    for (const [n, [p, ...at]] of Object.entries(joints)) { const b = bones[n] = new THREE.Bone(), o = p ? joints[p].slice(1) : [0, 0, 0]; b.position.set(at[0] - o[0], at[1] - o[1], at[2] - o[2]); b.userData.rest = b.position.clone(); (p ? bones[p] : g).add(b); }
+    g.updateMatrixWorld(true);
+    const skeleton = new THREE.Skeleton(NAMES.map(n => bones[n]));
+    for (const [m, list] of parts) { const o = new THREE.SkinnedMesh(mergeGeometries(list.map(q => q.index ? q.toNonIndexed() : q)), m); o.frustumCulled = false; o.receiveShadow = true; g.add(o); o.bind(skeleton, new THREE.Matrix4()); }
+    g.userData = { bones }; g.scale.setScalar(scale); return g;
+  };
+  return { put, grid, loft, ringAt, cloth, plain, facing, lower, sew };
+}
+
+export function makeHero(kit) {
+  const { tex, rect, speck, shade } = kit, { put, grid, loft, cloth, plain, facing, lower, sew } = tailor(JOINTS, kit);
   const cream = cloth('#b5ab9a', '#8c8272'), wool = cloth('#1f1b30', '#0c0a16'), satin = plain(0x1a1730, .34), shirt = plain(0xbdbab4, .8), ink = plain(0x060607, .45), patent = plain(0x070708, .16), sole = plain(0x0b0a09, .9);
   const skin = plain(0x5b3826, .58), hair = plain(0x0b0807, .97), stud = plain(0x15131a, .2, { metalness: .5 }), alu = plain(0x101113, .38, { metalness: .7 }), lens = new THREE.MeshBasicMaterial({ color: 0xfff1cf });
 
   /* 재킷 */
   const J = [[.775, 0, .008, .207, .138, .142, 2.3], [.86, 0, .008, .206, .136, .145, 2.3], [.95, 0, .006, .196, .127, .137, 2.3], [1.07, 0, .003, .178, .114, .12, 2.3], [1.2, 0, 0, .192, .126, .125, 2.35], [1.32, 0, 0, .207, .134, .13, 2.4], [1.41, 0, .002, .205, .122, .126, 2.4], [1.465, 0, .006, .195, .101, .113, 2.4], [1.508, 0, .012, .158, .08, .094, 2.2], [1.54, 0, .016, .094, .068, .076, 2], [1.555, 0, .018, .07, .062, .066, 2]];
-  const dense = Array.from({ length: 201 }, (_, i) => ringAt(J, i / 200));
   const drape = (q, y) => .003 * bell(y, 1.07, .09) * Math.sin(y * 95 + Math.abs(q - PI) * 5) + .0035 * bell(y, .82, .1) * Math.sin(q * 7) + .0018 * Math.sin(y * 38 + q * 3);
-  const front = (x, y) => {   // 몸판 앞면의 z. 주름까지 따라가야 위에 붙인 천이 파묻히지 않는다
-    let i = dense.findIndex(r => r[0] >= y); i = i < 1 ? 200 : i; const a = dense[i - 1], t = Math.min(1, (y - a[0]) / (dense[i][0] - a[0])), r = a.map((v, k) => v + (dense[i][k] - v) * t);
-    const e = Math.min(1, Math.abs(x) / r[3]) ** (r[6] / 2), d = drape(PI - Math.sign(x) * Math.asin(e), y); return r[2] - (r[4] + d) * Math.sqrt(1 - e * e) ** (2 / r[6]);
-  };
+  const front = facing(J, drape);
   const torso = (x, y) => {   // 허리를 숙이고 다리를 들 때 자락이 따라온다
     const up = ramp(y, 1.12, 1.34), mid = ramp(y, .96, 1.12), leg = (1 - ramp(y, .78, .95)) * .42, side = ramp(x, -.09, .09);
     return { chest: up, spine: (1 - up) * mid, hips: (1 - up) * (1 - mid) * (1 - leg), thighL: (1 - up) * (1 - mid) * leg * (1 - side), thighR: (1 - up) * (1 - mid) * leg * side };
@@ -106,17 +134,7 @@ export function makeHero({ tex, rect, speck, shade }) {
   const rod = (m, r1, r2, l, z) => put(m, new THREE.CylinderGeometry(r1, r2, l, 20).rotateX(-PI / 2).translate(.227, .826, z), 'handR');
   rod(alu, .0155, .0155, .15, -.02); rod(alu, .025, .016, .03, -.11); rod(alu, .026, .026, .03, -.14); for (const z of [-.13, -.137, -.144]) rod(alu, .0272, .0272, .003, z); rod(lens, .021, .021, .002, -.1555);
 
-  /* 바지, 구두 */
-  for (const [k, S] of [[-1, 'L'], [1, 'R']]) {
-    const leg = (x, y) => { const lo = 1 - ramp(y, .43, .57), up = ramp(y, .76, .97) * .85; return { ['shin' + S]: lo, ['thigh' + S]: (1 - lo) * (1 - up), hips: up }; };
-    const R = [[.035, .103, .0, .064, .078, .066], [.06, .103, .002, .061, .072, .066], [.13, .102, .006, .061, .066, .068], [.3, .101, .006, .067, .07, .078], [.5, .1, -.003, .073, .08, .079], [.68, .098, -.002, .083, .092, .092], [.8, .094, .002, .09, .1, .11], [.88, .091, .006, .094, .094, .118], [.96, .086, .006, .086, .08, .1]].map(r => [r[0], k * r[1], ...r.slice(2)]);
-    const fold = (q, y) => .0055 * bell(y, .5, .08) * Math.sin(y * 130 + Math.sin(q) * 2) * (1.2 + Math.cos(q)) / 2 + .0065 * bell(y, .1, .055) * Math.sin(y * 165 + Math.sin(q + k) * 1.6) + .002 * Math.sin(y * 34 + q * 2) + .007 * bell(q, PI, .13) * ramp(y, .1, .2) * (1 - ramp(y, .66, .8));   // 앞 주름
-    loft(wool, leg, R, { n: 44, sub: 9, fold });
-    loft(satin, leg, R, { n: 3, sub: 9, fold, from: k * PI / 2 - .13, to: k * PI / 2 + .13, off: .0012 });   // 옆줄
-    const shoe = g => [[-.212, .024, .008, .01], [-.205, .029, .019, .026], [-.175, .034, .028, .041], [-.12, .04, .036, .047], [-.06, .052, .05, .042], [0, .068, .064, .037], [.05, .064, .06, .036], [.078, .05, .044, .029], [.086, .044, .018, .013]].map(([z, y, ry, rx]) => [z, y, k * (.106 + .008 * ramp(-z, 0, .2)), ry + g, rx + g, rx + g, 2.4]);
-    loft(patent, 'foot' + S, shoe(0), { axis: 'z', n: 28, floor: .012 });
-    loft(sole, 'foot' + S, shoe(.003).map(r => [r[0], .008, r[2], .011, r[4], r[5], 3]), { axis: 'z', n: 28, floor: 0 });
-  }
+  lower({ wool, stripe: satin, leather: patent, sole });
 
   /* 머리: 가면 뒤로 진짜 목덜미와 귀와 짧은 머리가 보인다 */
   loft(skin, (x, y) => ({ head: ramp(y, 1.52, 1.6), chest: 1 - ramp(y, 1.52, 1.6) }), [[1.48, 0, .014, .062, .058, .064], [1.55, 0, .012, .054, .054, .058], [1.6, 0, .014, .055, .06, .06], [1.63, 0, .01, .064, .086, .07], [1.68, 0, .008, .073, .094, .088], [1.74, 0, .01, .077, .094, .1], [1.79, 0, .012, .072, .084, .094], [1.825, 0, .014, .052, .06, .068], [1.84, 0, .014, .012, .014, .016]], { n: 36 });
@@ -150,13 +168,7 @@ export function makeHero({ tex, rect, speck, shade }) {
   };
   put(mask, grid(56, 64, shell(0)), 'head');
 
-  /* 뼈대에 묶기 */
-  const g = new THREE.Group(), bones = {};
-  for (const [n, [p, ...at]] of Object.entries(JOINTS)) { const b = bones[n] = new THREE.Bone(), o = p ? JOINTS[p].slice(1) : [0, 0, 0]; b.position.set(at[0] - o[0], at[1] - o[1], at[2] - o[2]); (p ? bones[p] : g).add(b); }
-  g.updateMatrixWorld(true);
-  const skeleton = new THREE.Skeleton(NAMES.map(n => bones[n]));
-  for (const [m, list] of parts) { const o = new THREE.SkinnedMesh(mergeGeometries(list.map(q => q.index ? q.toNonIndexed() : q)), m); o.frustumCulled = false; o.receiveShadow = true; g.add(o); o.bind(skeleton, new THREE.Matrix4()); }
-  g.userData = { bones, lens }; g.scale.setScalar(1.09);
+  const g = sew(1.09); g.userData.lens = lens;
   return shade(g, .55);
 }
 

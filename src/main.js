@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { makeProps } from './props.js';
+import { makeHero, pose } from './hero.js';
 
 // 빌드 없이 GitHub Pages에서도, Vite에서도 풀리는 표준 경로 표기
 const ghostUrl = new URL('./models/ghost.glb', import.meta.url).href, officeUrl = new URL('./models/office.glb', import.meta.url).href;
@@ -277,46 +278,6 @@ function sign(text, bg, fg, w, h) {
   })));
 }
 
-/* 팔다리가 어깨와 골반에서 흔들리는 블록 캐릭터. 얼굴은 -z 방향 */
-function limb(p, x, y, parts) { const g = new THREE.Group(); g.position.set(x, y, 0); parts.forEach(a => box(g, ...a)); p.add(g); return g; }
-function makeHero() {
-  const g = new THREE.Group();
-  // 크림색 턱시도: 재킷과 바지는 자잘한 결이 있는 천, 깃과 셔츠와 단추는 앞면 그림
-  const cloth = (col, n = 900) => mat(0xffffff, tex(128, 128, c => { rect(c, col, 0, 0, 128, 128); speck(c, 128, 128, n, .07); }), .95);
-  const cream = cloth('#b9b0a2'), navy = cloth('#2a2348'), white = mat(0xc9c6c0), black = mat(0x020203, null, .95), skin = mat(0x6f452b);
-  const front = mat(0xffffff, tex(256, 228, c => {
-    const shape = (col, ...pts) => { c.fillStyle = col; c.beginPath(); pts.forEach(([x, y]) => c.lineTo(x, y)); c.fill(); };
-    rect(c, '#b9b0a2', 0, 0, 256, 228); speck(c, 256, 228, 1800, .07);
-    shape('#d4d1cc', [92, 0], [164, 0], [142, 160], [114, 160]);                                       // 셔츠
-    rect(c, '#9d9993', 127, 20, 2, 140);
-    for (const m of [x => x, x => 256 - x]) { shape('#2a2348', [m(46), 0], [m(98), 0], [m(119), 160], [m(86), 166]); shape('#3a3162', [m(46), 0], [m(51), 0], [m(90), 165], [m(86), 166]); }   // 깃
-    rect(c, '#8e867a', 127, 166, 2, 62); rect(c, '#8e867a', 0, 186, 256, 2); rect(c, '#cfc7ba', 0, 188, 256, 2);
-    for (const y of [50, 88, 126, 176, 206]) { c.fillStyle = '#4b463f'; c.beginPath(); c.arc(128, y, 3.5, 0, 7); c.fill(); }
-  }), .95);
-  box(g, .92, .8, .48, [cream, cream, cream, cream, cream, front], 0, 1.13, 0);
-  for (const k of [-1, 1]) box(g, .17, .15, .07, black, k * .1, 1.46, -.27).rotation.z = k * .16;    // 나비넥타이
-  box(g, .07, .09, .09, black, 0, 1.46, -.275);
-  const leg = x => limb(g, x, .75, [[.42, .4, .45, navy, 0, -.2, 0], [.44, .34, .48, navy, 0, -.57, 0], [.445, .015, .485, black, 0, -.405, 0]]);
-  const arm = x => limb(g, x, 1.5, [[.42, .7, .46, cream, 0, -.33, 0], [.44, .05, .48, white, 0, -.7, 0], [.4, .1, .42, skin, 0, -.77, 0]]);
-  const face = mat(0xffffff, tex(256, 256, c => {   // 특정 인물이 아닌 창작 종이 가면
-    rect(c, '#c98f5a', 0, 0, 256, 256); speck(c, 256, 256, 500, .06);
-    rect(c, '#1b130e', 0, 0, 256, 34);
-    c.lineCap = 'round'; c.strokeStyle = '#1b130e'; c.lineWidth = 15;
-    c.beginPath(); c.moveTo(36, 76); c.lineTo(104, 92); c.moveTo(220, 62); c.lineTo(152, 90); c.stroke();
-    for (const x of [72, 184]) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x, 116, 31, 17, 0, 0, 7); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(x + (x < 99 ? 9 : -9), 116, 10, 0, 7); c.fill(); rect(c, '#a87042', x - 33, 97, 66, 11); }
-    c.lineWidth = 7; c.strokeStyle = '#7d4e2b'; c.beginPath(); c.moveTo(126, 118); c.lineTo(108, 154); c.lineTo(140, 156); c.stroke();
-    c.fillStyle = '#1b130e'; c.beginPath(); c.ellipse(128, 202, 62, 42, 0, 0, 7); c.fill();
-    c.fillStyle = '#b0574a'; c.beginPath(); c.ellipse(128, 198, 36, 18, .12, 0, 7); c.fill();
-    rect(c, '#fff', 104, 186, 48, 10);
-    for (const x of [-12, 222]) rect(c, '#f4edc9cc', x, 128, 46, 20);
-  }));
-  const kraft = mat(0xb57f4d), hair = mat(0x1b130e);
-  const back = mat(0xffffff, tex(128, 128, c => { rect(c, '#1b130e', 0, 0, 128, 128); rect(c, '#9b6a48', 0, 84, 128, 44); rect(c, '#fff', 0, 58, 128, 7); }));
-  const head = new THREE.Mesh(new THREE.BoxGeometry(.74, .8, .58), [kraft, kraft, hair, kraft, back, face]); head.position.set(0, 1.9, 0); g.add(head);
-  for (const x of [-.4, .4]) box(head, .08, .18, .14, kraft, x, 0, 0);
-  g.userData = { legs: [leg(-.235), leg(.235)], arms: [arm(-.69), arm(.69)], head };
-  return shade(g, .85);
-}
 /* 야근령: 뼈대가 있는 모델을 복제하고, 게임 축(x 오른쪽, y 위, -z 정면) 기준으로 관절을 돌린다 */
 ghostModel.traverse(o => {
   if (!o.isMesh) return;
@@ -367,16 +328,11 @@ function shade(g, r) {
   const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(64, 64, c => { const q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#000a'); q.addColorStop(1, '#0000'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); }) }));
   m.rotation.x = -Math.PI / 2; m.position.y = .02; g.add(m); return g;
 }
-function animate(g, phase, amp) {
-  const { legs, arms } = g.userData, s = Math.sin(phase) * amp;
-  legs[0].rotation.x = s; legs[1].rotation.x = -s; arms[0].rotation.x = -s; arms[1].rotation.x = s;
-  arms[0].rotation.z = -.08; arms[1].rotation.z = .08;
-}
+// 시작 화면은 손전등을 든 채 숨을 고르고, 퇴근에 성공하면 두 팔을 들고 춤춘다
+function idle(t) { pose(hero, { breath: calm ? 0 : Math.sin(t * 1.5), pitch: -.5 }); const b = hero.userData.bones; b.head.rotation.set(-.04, calm ? 0 : Math.sin(t * .6) * .22, calm ? 0 : Math.sin(t * .9) * .05); b.hips.rotation.y = .12; }
 function dance(t) {
-  const { legs, arms, head } = hero.userData, s = calm ? 0 : Math.sin(t * 5);
-  hero.position.y = Math.abs(s) * .06; head.rotation.z = s * .12;
-  arms[0].rotation.set(1.1 + s * .5, 0, -.35); arms[1].rotation.set(1.1 - s * .5, 0, .35);
-  legs[0].rotation.x = s * .18; legs[1].rotation.x = -s * .18;
+  const s = calm ? 0 : Math.sin(t * 5), b = hero.userData.bones; pose(hero, { phase: t * 5, amp: calm ? 0 : .28, light: false }); b.head.rotation.z = s * .14; b.hips.rotation.z = s * .05;
+  for (const [S, k] of [['L', -1], ['R', 1]]) { b['arm' + S].rotation.set(2.3 + k * s * .25, 0, k * .35); b['fore' + S].rotation.x = .75 - k * s * .35; b['hand' + S].rotation.x = .1; }
 }
 
 /* ───────── 가구 모델 ───────── */
@@ -465,7 +421,7 @@ let sky; function night() {
   }); sky.mapping = THREE.EquirectangularReflectionMapping; sky.userData.keep = true; return sky;
 }
 let world, map, way = [], spun = [], items, lockers, exits = EXITS, ghosts = [], lv = 0, L = LEVELS[0], seen, got = 0;
-const hero = makeHero(); scene.add(hero);
+const hero = makeHero({ tex, rect, speck, shade }); scene.add(hero);
 function build(n) {
   lv = n; L = LEVELS[n]; for (const g of ghosts) if (g.pan) { g.hiss.stop(); g.pan.disconnect(); }
   if (world) { scene.remove(world); world.traverse(o => { if (!o.geometry?.userData.keep) o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); [].concat(o.material || []).forEach(m => { if (m.userData.keep) return; if (!m.map?.userData.keep) m.map?.dispose(); m.dispose(); }); }); }
@@ -573,7 +529,7 @@ function build(n) {
     return { m, cell: [x, y], next: [x, y], goal: null, last: null, flank: i % 2, seenAt: -Infinity, heardAt: -Infinity, tracedAt: -Infinity, notice: -Infinity, yell: -Infinity, stun: 0, gaze: [0, 0], mode: 'wander', phase: 0, rage: 0, tick: -9 };
   });
   Object.assign(P, { x: SPAWN[0] * C, z: SPAWN[1] * C, yaw: Math.PI, pitch: -.04, ty: Math.PI, tp: 0, vx: 0, vz: 0, spd: 0, eye: 1.85, camD: 0, stam: 1, rest: 0, buzz: 0, breath: 0, fear: 0, phase: 0, noise: 0,
-    running: false, tired: false, duck: false, crouch: false, hidden: false, locker: null, inside: 0, sprint: false, light: true, batt: 1, glare: 1, cold: 0, burstAt: -9, out: 0, blackout: 45 + rnd(40), told: -9 });
+    running: false, tired: false, duck: false, crouch: false, hidden: false, locker: null, inside: 0, sprint: false, light: true, batt: 1, glare: 1, cold: 0, squat: 0, burstAt: -9, out: 0, blackout: 45 + rnd(40), told: -9 });
   world.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = !o.material.isMeshBasicMaterial && !o.material.transparent && !o.userData.flat; } });
   hero.rotation.y = Math.PI; now = 0;
 }
@@ -703,7 +659,7 @@ async function lock() {
   catch { try { await v.requestPointerLock(); } catch { if (state === 'play') toast('화면을 클릭하면 시점이 고정됩니다'); } }
 }
 function pause() { if (state === 'play') show('paused', '잠시 멈춤', `${L.name}, 키카드 ${got} / ${L.cards}. 야근령도 같이 쉬고 있습니다.`, '계속하기', true); }
-function begin(n, t) { total = t; build(n); hero.userData.head.rotation.z = 0; play(); toast(`키카드 ${L.cards}장을 모아 비상계단으로 가세요`, 6000);
+function begin(n, t) { total = t; build(n); play(); toast(`키카드 ${L.cards}장을 모아 비상계단으로 가세요`, 6000);
   const c = $('card'); c.firstChild.textContent = L.name; c.lastChild.textContent = L.say; c.animate([{ opacity: 1 }, { opacity: 1, offset: .65 }, { opacity: 0 }], 2600); }
 function cleared() {
   beep(300, 900, .5, .3, 'triangle');
@@ -843,8 +799,8 @@ function movePlayer(dt) {
     puff(hard ? 900 : 380, hard ? .09 : .13, vol); beep(hard ? 120 : 85, 45, .08, vol * .4, 'triangle');
   }
   if ((P.stam < .4 || P.fear > .75) && (P.breath -= dt) < 0) { P.breath = .55 + P.stam * .8; puff(750, .42, .16, master, 'bandpass'); }
-  if (P.spd > .5) { const t = Math.atan2(-P.vx, -P.vz) - hero.rotation.y; hero.rotation.y += Math.atan2(Math.sin(t), Math.cos(t)) * ease(12, dt); }
-  hero.position.set(P.x, 0, P.z); hero.scale.y += ((P.crouch ? .62 : 1) - hero.scale.y) * ease(12, dt); animate(hero, P.phase, Math.min(.95, P.spd * .14));
+  { const t = (P.spd > .5 ? Math.atan2(-P.vx, -P.vz) : P.yaw) - hero.rotation.y; hero.rotation.y += Math.atan2(Math.sin(t), Math.cos(t)) * ease(12, dt); }
+  hero.position.set(P.x, 0, P.z); P.squat += ((P.crouch ? 1 : 0) - P.squat) * ease(12, dt); hero.userData.lens.color.setHex(P.light && P.batt > 0 ? 0xfff1cf : 0x22211f); pose(hero, { phase: P.phase, amp: Math.min(1, P.spd * .14), crouch: P.squat, pitch: P.pitch, breath: Math.sin(now * 1.6) });
   if (P.light) P.batt = Math.max(0, P.batt - dt / 200);
   bars();
   $('pose').textContent = P.hidden ? '책상 밑에 숨음' : lockerNear() ? keyName(opt.keys.use) + ' 캐비닛에 숨기' : touches(P.x, P.z, .75, v => UNDER[v] ? standing(v) : NONE) ? (P.crouch ? '책상 밑으로 들어가면 숨습니다' : keyName(opt.keys.duck) + ' 앉아서 책상 밑에 숨기') : P.crouch ? '웅크림' : '';
@@ -1017,8 +973,8 @@ function loop(ms) {
     cam.position.set(h.x + away.x * (near + .1), h.y - .06, h.z + away.z * (near + .1)); cam.lookAt(h.x + (Math.random() - .5) * k, h.y - .02 + (Math.random() - .5) * k, h.z + (Math.random() - .5) * k); if (!calm) cam.rotateZ(Math.sin(deadT * 31) * .05);
     if (deadT > 1.3) show('over', '야근 확정', `${P.locker ? '숨은 곳을 들켜 끌려 나왔습니다.' : L.name + '에서 야근령에게 붙잡혔습니다.'} 다시 하면 이 층부터 시작합니다.`, '이 층 다시', true);
   } else if (state === 'menu' || state === 'won') {
-    hero.visible = true; hero.scale.y = 1; hero.position.set(P.x, 0, P.z); hero.rotation.y = Math.PI + Math.sin(t * .8) * (calm ? 0 : .35); dance(t);
-    const wide = w > 700; cam.position.set(P.x, 1.7, P.z + (wide ? 3.5 : 4)); cam.lookAt(P.x - (wide ? 1.2 : 0), wide ? 1.35 : .3, P.z);
+    hero.visible = true; hero.position.set(P.x, 0, P.z); hero.rotation.y = Math.PI + Math.sin(t * .8) * (calm ? 0 : .35); (state === 'won' ? dance : idle)(t); hero.userData.lens.color.setHex(0xfff1cf);
+    const wide = w > 700; cam.position.set(P.x + (wide ? .3 : 0), 1.88, P.z + (wide ? 2.05 : 3.1)); cam.lookAt(P.x - (wide ? .62 : 0), wide ? 1.3 : .55, P.z);
   }
   const front = state === 'menu' || state === 'won', fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
   // 메뉴에서는 얼굴을 아래에서 비추고, 플레이 중에는 손전등이 시선을 따라간다
@@ -1058,7 +1014,7 @@ if (location.hash === '#selftest') {
     const old = panes; map.fill(0); map[idx(4, 5)] = map[idx(7, 5)] = WALL; map[idx(5, 5)] = map[idx(6, 5)] = GLASS; panes = glaze(map);
     ok(touches(16.5, 15, .1, standing) && !touches(16.5, 15.6, R, standing) && !clear({ x: 16.5, z: 14.5 }, { x: 16.5, z: 15.5 }, 1) && side({ x: 16, z: 14.5 })[1] === 4 && side({ x: 16, z: 15.5 })[1] === 6, '얇은 유리는 막되 바로 앞까지 갈 수 있다'); map = keep; panes = old; }
   console.log(bad ? `selftest 실패 ${bad} ${JSON.stringify(wrong)}` : `selftest 통과: 평면 ${LEVELS.length * 300}개`);
-  window.dev = { P, burst, LEVELS, keys, opt, moveGhost, touches, standing, pause, use, stalk, begin, step, loop, renderer, get s() { return { state, lv, got, items, lockers, ghosts, now, map }; } };
+  window.dev = { hero, pose, cam, scene, P, burst, LEVELS, keys, opt, moveGhost, touches, standing, pause, use, stalk, begin, step, loop, renderer, get s() { return { state, lv, got, items, lockers, ghosts, now, map }; } };
 }
 applyOpts(); build(0); $('go').disabled = false; $('go').textContent = '탈출 시작';
 { const r = load('run'); if (r && LEVELS[r.lv]) { $('go').textContent = LEVELS[r.lv].name + '부터 이어하기'; $('fresh').hidden = false; } }

@@ -73,15 +73,15 @@ const SIGNS11 = [['남자 화장실', 2, 7.52, 1.8], ['여자 화장실', 6, 7.5
 const SIDES = [[0, -1], [0, 1], [-1, 0], [1, 0]];      // 캐비닛이 등을 댄 벽 쪽. 칸 값은 LOCKER + 순번
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const LEVELS = [
-  { name:'11층', plan:FLOOR11, exits:[[9, 8, -1], [19, 8, -1]], halls:[SPAWN, [23, 23], [7, 23], [24, 11], [31, 9]], cards:3, ghosts:1, speed:4.3, wall:'#c4c8c6', floor:'#3b3f45', ceil:'#b9bcb8', fog:0x0b0e11, light:.3,
-    say:'새벽 3시 12분. 아무도 없어야 합니다.', memo:'그것은 눈보다 귀가 밝습니다. 뛰면 옆 방에서도 듣고 옵니다. 앉아서 걸으면 못 듣습니다.' },
-  { name:'10층', cards:4, ghosts:1, speed:4.8, wall:'#9fb0a4', stripe:'#8a9d92', floor:'#59675f', fog:0x0b1210, light:.2,
+  { name:'11층', plan:FLOOR11, exits:[[9, 8, -1], [19, 8, -1]], halls:[SPAWN, [23, 23], [7, 23], [24, 11], [31, 9]], cards:3, ghosts:1, speed:4.9, wall:'#c4c8c6', floor:'#3b3f45', ceil:'#b9bcb8', fog:0x0b0e11, light:.3,
+    say:'새벽 3시 12분. 아무도 없어야 합니다.', memo:'그것은 벽 너머에서도 당신 쪽을 보고 있습니다. 숨으면 놓치고, 강한 빛에는 잠시 눈이 멉니다. 두리번거리면 놓친 겁니다.' },
+  { name:'10층', cards:4, ghosts:1, speed:5.5, wall:'#9fb0a4', stripe:'#8a9d92', floor:'#59675f', fog:0x0b1210, light:.2,
     say:'분명 한 층 내려왔는데, 또 사무실입니다.', memo:'책상 밑은 안전합니다. 단, 들어가는 모습을 들키지 않았을 때만요. 김 대리는 들켰습니다.' },
-  { name:'7층', dark:true, cards:3, ghosts:1, speed:4.8, wall:'#7d858c', stripe:'#6d757c', floor:'#3c4046', fog:0x040506, light:.1,
+  { name:'7층', dark:true, cards:3, ghosts:1, speed:5.4, wall:'#7d858c', stripe:'#6d757c', floor:'#3c4046', fog:0x040506, light:.1,
     say:'전기가 끊긴 층. 건전지를 아끼세요.', memo:'손전등을 끄면 그것도 잘 못 봅니다. 발소리가 들리면 끄고, 앉고, 기다리세요.' },
-  { name:'4층?', lit:true, cards:4, ghosts:2, speed:4.7, wall:'#cdb95c', stripe:'#bda84a', floor:'#97844a', ceil:'#d8cf9a', fog:0x2a230c, light:.42,
+  { name:'4층?', lit:true, cards:4, ghosts:2, speed:5.3, wall:'#cdb95c', stripe:'#bda84a', floor:'#97844a', ceil:'#d8cf9a', fog:0x2a230c, light:.42,
     say:'이 건물에는 4층이 없습니다.', memo:'여기는 도면에 없는 층입니다. 형광등 소리가 멈추면 벽에서 떨어지세요. 우리는 셋이었는데 지금은 저 혼자입니다.' },
-  { name:'1층 로비', cards:5, ghosts:2, speed:4.9, wall:'#b77b68', stripe:'#a16554', floor:'#553a35', fog:0x120706, light:.18,
+  { name:'1층 로비', cards:5, ghosts:2, speed:5.6, wall:'#b77b68', stripe:'#a16554', floor:'#553a35', fog:0x120706, light:.18,
     say:'출구가 보입니다. 저것들도 그걸 압니다.', memo:'퇴근 기록: 0명. 마지막 줄에 당신의 이름이 미리 적혀 있습니다. 시간은 비어 있습니다.' },
 ];
 
@@ -175,13 +175,19 @@ function generate({ cards, plan, exits: doors = EXITS, halls = HALLS }) {
 }
 
 /* ───────── 야근령의 판단 ─────────
+   s.stunned    섬광에 눈이 멀었는가
+   s.staring    방금 발견하고 멈춰 서서 응시하는 중인가
    s.canSee     지금 플레이어가 보이는가
    s.sinceSeen  마지막으로 본 뒤 지난 시간(초), 본 적 없으면 Infinity
-   s.sinceHeard 마지막으로 발소리를 들은 뒤 지난 시간(초)
-   반환값: 'chase' 현재 위치로 추격 | 'search' 마지막 흔적으로 가서 주변을 뒤짐 | 'wander' 배회 */
+   s.traced     보이지 않아도 어디 있는지 아는가. 숨거나 섬광을 맞히면 끊긴다
+   s.sinceTrace 위치를 놓친 뒤 지난 시간(초)
+   반환값: 'stun' | 'stare' | 'chase' 돌진 | 'stalk' 어디든 걸어서 따라옴 | 'search' 놓친 곳 주변을 뒤짐 | 'wander' 포기하고 떠남 */
 function decideGhost(s) {
-  if (s.canSee || s.sinceSeen < 1) return 'chase';          // 모퉁이를 돌아도 1초는 놓치지 않는다
-  return s.sinceSeen < 10 || s.sinceHeard < 6 ? 'search' : 'wander';
+  if (s.stunned) return 'stun';
+  if (s.staring) return 'stare';
+  if (s.canSee || s.sinceSeen < (s.traced ? 2.5 : 1)) return 'chase';   // 모퉁이를 돌아도 잠시 기세가 남는다
+  if (s.traced) return 'stalk';
+  return s.sinceTrace < 10 ? 'search' : 'wander';
 }
 
 /* ───────── 그리기 도구 ───────── */
@@ -278,7 +284,7 @@ function makeGhost() {
   g.add(body); g.userData = { bones, body };
   return shade(g, .7);
 }
-const turnE = new THREE.Euler(), turnQ = new THREE.Quaternion(), spot = new THREE.Vector3();
+const turnE = new THREE.Euler(), turnQ = new THREE.Quaternion(), gazeQ = new THREE.Quaternion(), spot = new THREE.Vector3();
 /* rage 0은 팔을 늘어뜨리고 비척거리는 걸음, 1은 네 발로 기는 돌진. kill은 붙잡아 일어선 자세.
    일부러 초당 14~22번만 자세를 바꿔 끊겨 보이게 한다 */
 function stalk(g, kill = 0) {
@@ -290,10 +296,17 @@ function stalk(g, kill = 0) {
   set('hips', mix(-.08, -.25), s * mix(.1, .12), s * mix(.05, .1)); set('spine', mix(-.24, -.55), -s * .08, .06 + s * mix(0, .12)); set('chest', mix(-.38, -.5) + jit(.03), -s * .1, -.05);
   set('neck', mix(.12, .55) - kill * .2, 0, snap * .3); set('head', mix(.42, .75) + jit(.05 + r * .1 + snap * .2), mix(Math.sin(now * .6) * .4, 0) + jit(r * .1), mix(.32 + snap * .5, .25 * Math.sin(now * 2.3)) * (1 - kill * .6) + jit(.04 + r * .1));
   set('jaw', kill ? -.42 + jit(.12) : mix(.3 - snap * .3, -.25) + jit(.05 + r * .15));
+  const blind = !kill && g.mode === 'stun' ? 1 : 0;
   for (const [k, side] of [[1, 'R'], [-1, 'L']]) {
     const w = k * s, up = Math.max(0, k * c), hu = Math.max(0, -k * c);                 // 기어갈 때 손은 반대쪽 발과 함께 나간다
     set('thigh' + side, mix(w * .4 + .2, 1.15 + w * .5), 0, k * mix(0, .35)); set('shin' + side, mix(-up * .7 - .25, -1.75 - up * .5)); set('foot' + side, mix(.05, .55));
-    set('arm' + side, kill ? 1.75 + jit(.12) : mix(.68 - w * .16, 1.5 - w * .55), 0, k * (kill ? .22 : mix(.03, .5))); set('fore' + side, kill ? .55 : mix(.12, .15 + hu * .7), 0, k * mix(0, -.55)); set('hand' + side, kill ? -.5 + jit(.3) : mix(.1, 1.05));
+    set('arm' + side, blind ? 1.25 + jit(.1) : kill ? 1.75 + jit(.12) : mix(.68 - w * .16, 1.5 - w * .55), 0, k * (kill ? .22 : mix(.03, .5))); set('fore' + side, blind ? 2.1 : kill ? .55 : mix(.12, .15 + hu * .7), 0, k * mix(0, -.55)); set('hand' + side, kill ? -.5 + jit(.3) : mix(.1, 1.05));
+  }
+  // 몸이 어디로 가든 얼굴은 g.gaze 를 향한다. 부모 뼈의 회전을 상쇄해 월드 방향으로 맞춘다
+  if (!kill && !blind) {
+    const h = bones.head; g.m.updateMatrixWorld(true);
+    turnQ.setFromEuler(turnE.set(g.gaze[1], g.gaze[0], .22 + snap * .5 + jit(.03 + r * .06), 'YXZ')); turnE.order = 'XYZ';
+    h.b.quaternion.copy(h.b.parent.getWorldQuaternion(gazeQ).invert()).multiply(turnQ).multiply(h.up).multiply(h.rest);
   }
   // 가장 낮은 손발이 바닥에 닿도록 높이를 맞춘다
   body.position.set(0, 0, .5 * r); g.m.updateMatrixWorld(true);
@@ -502,12 +515,12 @@ function build(n) {
     else if (o.kind === 'memo') { box(o.mesh, .42, .56, .02, glow(0xe9e2c8), 0, 0, 0); for (let k = 0; k < 5; k++) box(o.mesh, k === 4 ? .16 : .3, .02, .03, glow(0x4a4538), k === 4 ? -.07 : 0, .17 - k * .08, 0); }
     else { box(o.mesh, .62, .4, .04, glow(0x35c8ff), 0, 0, 0); box(o.mesh, .16, .2, .05, glow(0xffffff), -.17, 0, 0); box(o.mesh, .62, .07, .05, glow(0x0b3a78), 0, .14, 0); }
   }
-  ghosts = (L.halls || HALLS).slice(1).slice(0, L.ghosts).map(([x, y]) => {
+  ghosts = (L.halls || HALLS).slice(1).slice(0, L.ghosts).map(([x, y], i) => {
     const m = makeGhost(); m.position.set(x * C, 0, y * C); world.add(m);
-    return { m, cell: [x, y], next: [x, y], goal: null, last: null, seenAt: -Infinity, heardAt: -Infinity, yell: -Infinity, mode: 'wander', phase: 0, rage: 0, tick: -9 };
+    return { m, cell: [x, y], next: [x, y], goal: null, last: null, flank: i % 2, seenAt: -Infinity, heardAt: -Infinity, tracedAt: -Infinity, notice: -Infinity, yell: -Infinity, stun: 0, gaze: [0, 0], mode: 'wander', phase: 0, rage: 0, tick: -9 };
   });
   Object.assign(P, { x: SPAWN[0] * C, z: SPAWN[1] * C, yaw: Math.PI, pitch: -.04, ty: Math.PI, tp: 0, vx: 0, vz: 0, spd: 0, eye: 1.85, camD: 0, stam: 1, rest: 0, buzz: 0, breath: 0, fear: 0, phase: 0, noise: 0,
-    running: false, tired: false, duck: false, crouch: false, hidden: false, locker: null, inside: 0, sprint: false, light: true, batt: 1, glare: 1, out: 0, blackout: 45 + rnd(40), told: -9 });
+    running: false, tired: false, duck: false, crouch: false, hidden: false, locker: null, inside: 0, sprint: false, light: true, batt: 1, glare: 1, cold: 0, burstAt: -9, out: 0, blackout: 45 + rnd(40), told: -9 });
   world.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = !o.material.isMeshBasicMaterial && !o.material.transparent && !o.userData.flat; } });
   hero.rotation.y = Math.PI; now = 0;
 }
@@ -555,7 +568,7 @@ function voice(g) {
     g.hiss = ac.createOscillator(); g.hiss.type = 'sawtooth'; g.croak = ac.createGain();   // 목을 긁는 '끄으으으' 소리
     const q = ac.createBiquadFilter(), hi = ac.createBiquadFilter(); q.type = 'bandpass'; q.frequency.value = 750; q.Q.value = 1.6; hi.type = 'highpass'; hi.frequency.value = 260; g.hiss.connect(q).connect(hi).connect(g.croak).connect(g.pan); g.hiss.start();
   }
-  const calmNow = g.mode === 'wander', on = Math.sin(now * .9 + g.m.id) > (calmNow ? .1 : -.6);
+  const calmNow = g.mode !== 'chase', on = Math.sin(now * .9 + g.m.id) > (calmNow ? .1 : -.6);
   g.hiss.frequency.setTargetAtTime((calmNow ? 19 : 34) + Math.sin(now * 3) * 5, ac.currentTime, .1); g.croak.gain.setTargetAtTime(on ? 3.2 : 0, ac.currentTime, .12);
   g.pan.setPosition(p.x, 2, p.z);
 }
@@ -571,9 +584,9 @@ const P = {}; let state = 'menu', now = 0, total = 0, heart = 0, caughtBy, deadT
 const load = k => { try { return JSON.parse(localStorage.getItem('endless-office-' + k)); } catch { return null; } };
 const save = (k, v) => { try { localStorage.setItem('endless-office-' + k, JSON.stringify(v)); } catch {} };
 /* ───────── 설정 ───────── */
-const BINDS = { forward: ['앞으로', 'KeyW'], back: ['뒤로', 'KeyS'], left: ['왼쪽', 'KeyA'], right: ['오른쪽', 'KeyD'], run: ['달리기', 'ShiftLeft'], duck: ['앉기', 'KeyC'], use: ['숨기', 'KeyE'], light: ['손전등', 'KeyF'], map: ['지도', 'KeyM'], view: ['시점 전환', 'KeyV'], mute: ['소리 끄기', 'KeyN'], pause: ['일시정지', 'KeyP'] };
+const BINDS = { forward: ['앞으로', 'KeyW'], back: ['뒤로', 'KeyS'], left: ['왼쪽', 'KeyA'], right: ['오른쪽', 'KeyD'], run: ['달리기', 'ShiftLeft'], duck: ['앉기', 'KeyC'], use: ['숨기', 'KeyE'], light: ['손전등', 'KeyF'], burst: ['섬광', 'KeyQ'], map: ['지도', 'KeyM'], view: ['시점 전환', 'KeyV'], mute: ['소리 끄기', 'KeyN'], pause: ['일시정지', 'KeyP'] };
 const QUALITY = { low: { res: .6, shadow: 0, far: 18, lights: 2 }, mid: { res: .85, shadow: 512, far: 26, lights: 3 }, high: { res: 1, shadow: 1024, far: 34, lights: 5 } };
-const defaults = () => ({ quality: matchMedia('(pointer:coarse)').matches ? 'low' : 'high', ...QUALITY[matchMedia('(pointer:coarse)').matches ? 'low' : 'high'], bright: 1, grain: true, fov: 72, bob: !calm, third: false, minimap: true, fps: false,
+const defaults = () => ({ quality: matchMedia('(pointer:coarse)').matches ? 'low' : 'high', ...QUALITY[matchMedia('(pointer:coarse)').matches ? 'low' : 'high'], bright: 1, grain: true, fov: 72, bob: !calm, third: false, minimap: true, tips: true, fps: false,
   vol: 1, amb: 1, mon: 1, sens: 1, invert: false, runToggle: false, duckHold: false, keys: Object.fromEntries(Object.entries(BINDS).map(([k, v]) => [k, v[1]])) });
 const opt = { ...defaults(), ...load('opt') }; opt.keys = { ...defaults().keys, ...opt.keys };
 const pct = v => Math.round(v * 100) + '%';
@@ -581,7 +594,7 @@ const pct = v => Math.round(v * 100) + '%';
 const ROWS = [['그래픽'],
   ['quality', '전체 품질', 'pick', { low: '낮음 (휴대폰, 내장 그래픽)', mid: '보통', high: '높음', custom: '직접 설정' }],
   ['res', '해상도', 'range', [.4, 1, .05], pct], ['shadow', '손전등 그림자', 'pick', { 0: '끔', 512: '보통', 1024: '높음' }], ['far', '가구가 보이는 거리', 'range', [12, 40, 1], v => v + 'm'], ['lights', '실시간 조명 수', 'range', [1, 5, 1], v => v + '개'],
-  ['화면'], ['bright', '밝기', 'range', [.6, 1.8, .05], pct], ['fov', '시야각', 'range', [55, 95, 1], v => v + '°'], ['third', '3인칭 시점', 'check'], ['minimap', '미니맵 항상 표시', 'check'], ['bob', '걸을 때 흔들림', 'check'], ['grain', '화면 노이즈', 'check'], ['fps', 'FPS 표시', 'check'],
+  ['화면'], ['bright', '밝기', 'range', [.6, 1.8, .05], pct], ['fov', '시야각', 'range', [55, 95, 1], v => v + '°'], ['third', '3인칭 시점', 'check'], ['minimap', '미니맵 항상 표시', 'check'], ['tips', '단축키 안내', 'check'], ['bob', '걸을 때 흔들림', 'check'], ['grain', '화면 노이즈', 'check'], ['fps', 'FPS 표시', 'check'],
   ['소리'], ['vol', '전체 음량', 'range', [0, 1.6, .05], pct], ['amb', '배경음', 'range', [0, 1.5, .05], pct], ['mon', '야근령 소리', 'range', [0, 1.5, .05], pct],
   ['조작'], ['sens', '시점 감도', 'range', [.2, 3, .05], v => v.toFixed(2)], ['invert', '상하 반전', 'check'], ['runToggle', '달리기: 한 번 눌러 유지', 'check'], ['duckHold', '앉기: 누르는 동안만', 'check']];
 const keyName = c => ({ ShiftLeft: 'Shift', ShiftRight: '오른쪽 Shift', ControlLeft: 'Ctrl', AltLeft: 'Alt', Space: 'Space', CapsLock: 'Caps' }[c] || c.replace(/^(Key|Digit)/, ''));
@@ -591,7 +604,7 @@ function applyOpts() {
   torch.castShadow = opt.shadow > 0;
   if (opt.shadow && torch.shadow.mapSize.x !== opt.shadow) { torch.shadow.mapSize.set(opt.shadow, opt.shadow); torch.shadow.map?.dispose(); torch.shadow.map = null; }
   pool.forEach((l, i) => l.visible = i < opt.lights);
-  $('grain').hidden = !opt.grain; $('fps').hidden = !opt.fps; $('map').hidden = !opt.minimap && !$('map').classList.contains('big');
+  $('grain').hidden = !opt.grain; $('fps').hidden = !opt.fps; $('tips').hidden = !opt.tips; $('map').hidden = !opt.minimap && !$('map').classList.contains('big');
   for (const e of document.querySelectorAll('[data-k]')) e.textContent = keyName(opt.keys[e.dataset.k]);
 }
 let waiting;   // 새 키를 기다리는 동작 이름
@@ -659,17 +672,29 @@ function use() {   // 캐비닛에 들어가거나 나온다
   const out = Math.atan2(l.dx, l.dy); P.yaw = P.ty = P.out0 = out + Math.PI * 2 * Math.round((P.yaw - out) / Math.PI / 2);
 }
 const duck = () => P.duck = !P.locker && !P.crouch, flash = () => { P.light = !P.light; beep(P.light ? 1500 : 900, 500, .03, .15, 'square'); };
+const BURST = .3;   // 섬광 한 번에 쓰는 건전지
+function burst() {   // 정면 11m 안에서 얼굴을 보고 있는 야근령의 눈을 멀게 한다
+  if (P.locker || P.hidden || now - P.burstAt < 1.2) return;
+  if (P.batt < BURST) { beep(300, 200, .08, .15, 'square'); return toast('건전지가 모자라 섬광을 쓸 수 없습니다'); }
+  P.batt -= BURST; P.burstAt = now; puff(5200, .16, .9, master, 'highpass'); beep(2600, 700, .22, .22);
+  const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw); let hit = false;
+  for (const g of ghosts) {
+    const x = g.m.position.x - P.x, z = g.m.position.z - P.z, d = Math.hypot(x, z);
+    if (d < 11 && x * fx + z * fz > d * .8 && sees(P.x, P.z, g.m.position.x, g.m.position.z)) { hit = true; g.stun = now + 4; g.seenAt = g.heardAt = g.notice = -Infinity; g.next = null; voice(g); scream(.9, 1.2, g.pan); }
+  }
+  if (hit) { P.cold = now + 8; toast('눈이 멀었습니다. 지금 달아나세요'); } else toast('빗나갔습니다');
+}
 function drawStick() { const e = $('stick'); e.hidden = !stick; if (!stick) return; const k = Math.min(1, 1.3 / (Math.hypot(stick.dx, stick.dy) || 1)); e.style.left = stick.x + 'px'; e.style.top = stick.y + 'px'; e.firstChild.style.transform = `translate(${stick.dx * k * 50}px,${stick.dy * k * 50}px)`; }
 $('go').onclick = () => { if (state === 'paused') return play(); if (state === 'over') return begin(lv, total); const r = state === 'menu' && load('run'); r && LEVELS[r.lv] ? begin(r.lv, +r.total || 0) : begin(0, 0); };
 $('fresh').onclick = () => { save('run', null); begin(0, 0); };
 const bigMap = () => { $('map').classList.toggle('big'); applyOpts(); }, view = () => { opt.third = !opt.third; save('opt', opt); };
-$('bMap').onclick = bigMap; $('bCam').onclick = view; $('bPause').onclick = pause; $('bDuck').onclick = duck; $('bUse').onclick = use; $('bLight').onclick = flash;
+$('bMap').onclick = bigMap; $('bCam').onclick = view; $('bPause').onclick = pause; $('bDuck').onclick = duck; $('bUse').onclick = use; $('bLight').onclick = flash; $('bBurst').onclick = burst;
 addEventListener('keydown', e => {
   if (state !== 'play') return;
   if (/^(Arrow|Space|Tab)/.test(e.code)) e.preventDefault();
   keys.add(e.code); if (e.repeat) return;
   const is = k => e.code === opt.keys[k];
-  if (is('map')) bigMap(); if (is('view')) view(); if (is('duck')) opt.duckHold ? P.duck = !P.locker : duck(); if (is('use')) use(); if (is('light')) flash(); if (is('run')) P.sprint = !P.sprint; if (is('pause') || e.code === 'Escape') pause();
+  if (is('map')) bigMap(); if (is('view')) view(); if (is('duck')) opt.duckHold ? P.duck = !P.locker : duck(); if (is('use')) use(); if (is('light')) flash(); if (is('burst')) burst(); if (is('run')) P.sprint = !P.sprint; if (is('pause') || e.code === 'Escape') pause();
   if (is('mute')) { muted = !muted; volume(); toast(muted ? '소리 끔' : '소리 켬'); }
 });
 addEventListener('keyup', e => { keys.delete(e.code); if (opt.duckHold && e.code === opt.keys.duck) P.duck = false; });
@@ -771,44 +796,76 @@ function movePlayer(dt) {
   const cx = cellOf(P.x), cy = cellOf(P.z);
   for (let y = Math.max(0, cy - 3); y <= Math.min(H - 1, cy + 3); y++) for (let x = Math.max(0, cx - 3); x <= Math.min(W - 1, cx + 3); x++) seen[idx(x, y)] = 1;
 }
-// 얼마나 멀리서 보이는가: 손전등을 끄거나 앉으면 짧아지고, 등 뒤는 바로 곁만 느낀다
+// 얼마나 멀리서 보이는가: 손전등을 끄거나 앉으면 짧아지고, 위치를 놓쳤을 때는 등 뒤를 바로 곁만 느낀다
 function ghostSees(g, dist) {
   const p = g.m.position, a = g.m.rotation.y, front = (-Math.sin(a) * (P.x - p.x) - Math.cos(a) * (P.z - p.z)) / (dist || 1), chasing = g.mode === 'chase';
   if (P.hidden && !(chasing && dist < 6)) return false;
   const range = 18 * (P.light || L.lit ? 1 : .55) * (P.crouch ? .6 : 1);
-  return dist < (chasing || front > .1 ? range : 3) && sees(p.x, p.z, P.x, P.z);
+  return dist < (chasing || now > P.cold || front > .1 ? range : 3) && sees(p.x, p.z, P.x, P.z);
 }
 const nearCell = (x, y, n) => { for (let t = 0; t < 12; t++) { const a = x + rnd(n * 2 + 1) - n, b = y + rnd(n * 2 + 1) - n; if (a > 0 && b > 0 && a < W && b < H && map[idx(a, b)] === OPEN) return [a, b]; } };
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, m) => Math.max(-m, Math.min(m, v));
+// 곧장 걸어갈 수 있는가. 코앞에서는 가구를 넘어오고 벽만 막는다
+function clear(a, b, dist) {
+  const shape = dist < 3.2 ? v => SOLID[v] ? NONE : FULL : standing, n = Math.ceil(dist / .3);
+  for (let i = 1; i < n; i++) if (touches(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n, .25, shape)) return false;
+  return true;
+}
+// goal까지 가는 길에서 다음에 디딜 칸. 대각선은 양옆이 트였을 때만 간다
+function nextCell([cx, cy], goal) {
+  // ponytail: 칸에 닿을 때마다 전체 BFS(1296칸). 지도가 수십 배 커지면 A*로 교체
+  const d = field(map, ...goal); let best = d[idx(cx, cy)], next = [cx, cy]; if (best < 0) best = Infinity;   // 가구 칸에서 빠져나올 때
+  for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    if (a && b && (map[idx(cx + a, cy)] || map[idx(cx, cy + b)])) continue;
+    const v = d[idx(cx + a, cy + b)]; if (v >= 0 && v < best) { best = v; next = [cx + a, cy + b]; }
+  }
+  return next;
+}
+// 두 번째 야근령은 뒤쫓는 대신 플레이어가 갈 만한 곳을 먼저 막는다
+function ambush(here) {
+  const to = got < L.cards ? items.filter(o => o.kind === 'card' && !o.taken).map(o => [o.x, o.y]) : exits;
+  return to.reduce((a, b) => Math.hypot(b[0] - here[0], b[1] - here[1]) < Math.hypot(a[0] - here[0], a[1] - here[1]) ? b : a, to[0] || here);
+}
 function moveGhost(g, dt) {
   if (now < 8) return 99;   // 시작 직후 8초는 봐준다
-  const p = g.m.position, dist = Math.hypot(P.x - p.x, P.z - p.z);
-  const canSee = ghostSees(g, dist), here = [cellOf(P.x), cellOf(P.z)];
-  if (canSee) g.seenAt = now;
+  const p = g.m.position, dist = Math.hypot(P.x - p.x, P.z - p.z), here = [cellOf(P.x), cellOf(P.z)], was = g.mode;
+  const stunned = now < g.stun, canSee = !stunned && ghostSees(g, dist), traced = !P.hidden && now > P.cold;
+  if (canSee) {
+    if (now - g.seenAt > 5) { g.notice = now; beep(1900, 1500, .7, .09, 'sine'); beep(52, 40, .9, .5); if (!P.taught) { P.taught = true; toast(`${keyName(opt.keys.burst)} 섬광을 얼굴에 비추면 잠시 눈이 멉니다`, 5000); } }
+    g.seenAt = now;
+  }
   if (dist < P.noise) g.heardAt = now;
-  if (now - g.seenAt < 1 || g.heardAt === now) g.last = here;
-  const was = g.mode; g.mode = decideGhost({ canSee, sinceSeen: now - g.seenAt, sinceHeard: now - g.heardAt });
-  if (g.mode === 'chase' && was !== 'chase' && now - g.yell > 6) { g.yell = now; voice(g); scream(1.3, 1.6, g.pan); toast('야근령이 쫓아옵니다'); }
-  if (g.mode === 'search' && was === 'wander') toast('무언가 당신의 발소리를 들었습니다');
-  const speed = g.mode === 'chase' ? L.speed : g.mode === 'search' ? 3.4 : 2.3;
-  let tx = g.next[0] * C, tz = g.next[1] * C;
-  if (Math.hypot(tx - p.x, tz - p.z) < .12) {
-    g.cell = g.next;
-    if (g.mode !== 'wander') g.goal = null;
-    else if (!g.goal || (g.goal[0] === g.cell[0] && g.goal[1] === g.cell[1])) { const o = items[rnd(items.length)], r = Math.random(); g.goal = (r < .3 && nearCell(...here, 7)) || (r < .65 ? [o.x, o.y] : (L.halls || HALLS)[rnd(5)]); }   // 가끔은 플레이어 근처를 돈다
-    if (g.mode === 'search' && g.last[0] === g.cell[0] && g.last[1] === g.cell[1]) g.last = nearCell(...g.cell, 4) || g.last;   // 흔적이 끊긴 곳 주변을 뒤진다
-    const goal = g.mode === 'chase' ? [cellOf(P.x), cellOf(P.z)] : g.mode === 'search' ? g.last : g.goal;
-    // ponytail: 칸에 닿을 때마다 전체 BFS(1296칸). 지도가 수십 배 커지면 A*로 교체
-    const d = field(map, ...goal), [cx, cy] = g.cell; let best = d[idx(cx, cy)]; if (best < 0) best = Infinity;   // 가구 칸에서 빠져나올 때
-    
-    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = d[idx(cx + a, cy + b)]; if (v >= 0 && v < best) { best = v; g.next = [cx + a, cy + b]; } }
+  if (traced || canSee || g.heardAt === now) { g.last = here; g.tracedAt = now; }
+  else if (P.hidden && g.tracedAt >= now - dt * 1.5) g.last = now - g.seenAt < .5 ? here : nearCell(...here, 4) || here;   // 들어가는 걸 봤으면 곧장 오고, 몰래 숨었으면 근처라는 것만 안다
+  g.mode = decideGhost({ stunned, staring: now - g.notice < .9 && dist > 3, canSee, sinceSeen: now - g.seenAt, traced, sinceTrace: now - g.tracedAt });
+  if (g.mode === 'search' && !g.last) g.mode = 'wander';
+  if (g.mode === 'chase' && was !== 'chase' && now - g.yell > 6) { g.yell = now; voice(g); scream(1.3, 1.6, g.pan); if (now - g.notice > 5) toast('야근령이 쫓아옵니다'); }
+  if (g.mode === 'search' && was !== 'search' && P.hidden) toast('야근령이 당신을 놓쳤습니다. 근처를 뒤집니다');
+  // 뛰는 소리를 들었거나 멀리 떨어졌으면 걸음을 재촉한다
+  const speed = { stun: 0, stare: 0, chase: L.speed, stalk: now - g.heardAt < 2 && P.running ? 4 : dist > 24 ? 4 : 3, search: 3.4, wander: 2.6 }[g.mode];
+  const own = [cellOf(p.x), cellOf(p.z)], same = (a, b) => a[0] === b[0] && a[1] === b[1], direct = canSee && dist < 9 && clear(p, P, dist);
+  let tx = P.x, tz = P.z;
+  if (direct) g.next = null;
+  else {
+    if (!g.next || g.mode !== was || Math.hypot(g.next[0] * C - p.x, g.next[1] * C - p.z) < .12) {
+      if (g.mode === 'wander') { if (!g.goal || same(g.goal, own)) g.goal = (L.halls || HALLS).map(h => [Math.hypot(h[0] - here[0], h[1] - here[1]) * (.5 + Math.random()), h]).sort((a, b) => b[0] - a[0])[0][1]; }   // 플레이어와 먼 쪽으로 떠난다
+      else g.goal = null;
+      if (g.mode === 'search' && same(g.last, own)) g.last = nearCell(...own, 4) || g.last;   // 흔적이 끊긴 곳 주변을 뒤진다
+      g.next = nextCell(own, g.mode === 'wander' ? g.goal : g.mode === 'stalk' && g.flank && dist > 10 ? ambush(here) : g.last || here);
+    }
     tx = g.next[0] * C; tz = g.next[1] * C;
   }
-  if (g.mode === 'chase' && dist < 3.2) { if (!touches(p.x + (P.x - p.x) * .1, p.z + (P.z - p.z) * .1, .2, v => SOLID[v] ? NONE : FULL)) { tx = P.x; tz = P.z; g.next = [cellOf(p.x), cellOf(p.z)]; } }
   const d = Math.hypot(tx - p.x, tz - p.z), step = Math.min(d, speed * dt);
-  if (d > .001) { p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; let a = Math.atan2(p.x - tx, p.z - tz) - g.m.rotation.y; g.m.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 9); }
+  if (d > .001) { p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; }
+  // 위치를 아는 동안은 벽 너머에서도 플레이어를 노려보고, 놓치면 두리번거린다
+  const at = Math.atan2(p.x - P.x, p.z - P.z), knows = g.mode === 'stare' || g.mode === 'chase' || g.mode === 'stalk', head = d > .05 && speed ? Math.atan2(p.x - tx, p.z - tz) : knows ? at : g.m.rotation.y;
+  const body = knows ? at + clamp(wrap(head - at), 1.3) : head;
+  g.m.rotation.y += wrap(body - g.m.rotation.y) * ease(g.mode === 'chase' ? 10 : 5, dt);
+  const yaw = knows ? at : g.m.rotation.y + Math.sin(now * 1.3 + g.m.id) * 1.1, pitch = knows ? Math.atan2(P.eye - (2.3 - g.rage * 1.2), Math.max(1, dist)) : -.15;
+  g.gaze[0] += wrap(yaw - g.gaze[0]) * ease(knows ? 14 : 3, dt); g.gaze[1] += (pitch - g.gaze[1]) * ease(8, dt);
   const beat = Math.floor(g.phase / Math.PI); g.phase += dt * speed * 1.7; g.rage += ((g.mode === 'chase' ? 1 : 0) - g.rage) * ease(6, dt); stalk(g); voice(g);
   if (g.pan && Math.floor(g.phase / Math.PI) !== beat) puff(260, .2, g.mode === 'chase' ? 3 : 1.8, g.pan);
-  if (dist < 1.15 && !(P.hidden && g.mode === 'wander')) { state = 'dead'; $('toast').style.opacity = 0; caughtBy = g; deadT = 0; $('hud').hidden = true; scream(1.5, .75); beep(60, 28, 1.2, .8); }
+  if (dist < 1.15 && g.mode !== 'stun' && !(P.hidden && g.mode === 'wander')) { state = 'dead'; $('toast').style.opacity = 0; caughtBy = g; deadT = 0; $('hud').hidden = true; scream(1.5, .75); beep(60, 28, 1.2, .8); }
   return dist;
 }
 function moveCamera(x, z, dt) {
@@ -839,7 +896,7 @@ function drawMap() {
 }
 function step(dt) {
   now += dt; total += dt;
-  movePlayer(dt);
+  movePlayer(dt); if (P.hidden) P.cold = now + 4;   // 숨은 곳에서 나와도 4초는 위치를 모른다
   for (const o of items) {
     if (o.taken) continue;
     o.mesh.rotation.y = now * 2; o.mesh.position.y = 1.1 + Math.sin(now * 3) * .1;
@@ -914,6 +971,7 @@ function loop(ms) {
   for (const g of ghosts) { const gx = g.m.position.x - P.x, gz = g.m.position.z - P.z, d = Math.hypot(gx, gz); if (gx * tx + gz * tz > d * .85) reach = Math.min(reach, Math.max(.4, d - .4)); }
   P.glare += (Math.min(1, (.25 + reach) ** 1.4 / 10) - P.glare) * ease(8, dt);   // 코앞의 벽이 하얗게 타지 않게 줄인다
   torch.intensity = front || !P.light || P.locker || state === 'dead' ? 0 : 55 * P.glare * (P.batt > 0 ? 1 : .22) * (weak ? .15 : 1);
+  if (state === 'play') torch.intensity += (calm ? 90 : 420) * Math.exp(-(now - P.burstAt) * 7);
   renderer.render(scene, cam);
 }
 
@@ -927,13 +985,13 @@ if (location.hash === '#selftest') {
     for (let x = 0; x < W; x++) if (!g[idx(x, 0)] || !g[idx(x, H - 1)]) bad++;
     for (let y = 0; y < H; y++) if (!g[idx(0, y)] || !g[idx(W - 1, y)]) bad++;
   }
-  const ok = (c, why) => { if (!c) { bad++; console.log('실패: ' + why); } }, ghost = (canSee, sinceSeen, sinceHeard) => decideGhost({ canSee, sinceSeen, sinceHeard });
-  ok(ghost(true, 0, 99) === 'chase' && ghost(false, 5, 99) === 'search' && ghost(false, 99, 2) === 'search' && ghost(false, Infinity, Infinity) === 'wander', '야근령 판단');
+  const ok = (c, why) => { if (!c) { bad++; console.log('실패: ' + why); } }, ghost = o => decideGhost({ canSee: false, sinceSeen: Infinity, sinceTrace: Infinity, ...o });
+  ok(ghost({ canSee: true }) === 'chase' && ghost({ canSee: true, stunned: true }) === 'stun' && ghost({ traced: true, sinceSeen: 9 }) === 'stalk' && ghost({ sinceTrace: 5 }) === 'search' && ghost({}) === 'wander', '야근령 판단');
   { const keep = map; map = new Uint8Array(W * H); map[idx(5, 5)] = DESK; const z = 5 * C + .4;
     ok(touches(5 * C, z, R, standing) && !touches(5 * C, z, R, ducking), '책상 밑은 앉아야 들어간다');
     const p = { x: 5 * C, z }; push(p, R, standing); ok(!touches(p.x, p.z, R - .01, standing), '밀어내면 겹치지 않는다'); map = keep; }
   console.log(bad ? `selftest 실패 ${bad}` : `selftest 통과: 평면 ${LEVELS.length * 300}개`);
-  window.dev = { P, keys, opt, moveGhost, touches, standing, pause, use, stalk, begin, step, loop, renderer, get s() { return { state, lv, got, items, lockers, ghosts, now, map }; } };
+  window.dev = { P, burst, LEVELS, keys, opt, moveGhost, touches, standing, pause, use, stalk, begin, step, loop, renderer, get s() { return { state, lv, got, items, lockers, ghosts, now, map }; } };
 }
 applyOpts(); build(0); $('go').disabled = false; $('go').textContent = '탈출 시작';
 { const r = load('run'); if (r && LEVELS[r.lv]) { $('go').textContent = LEVELS[r.lv].name + '부터 이어하기'; $('fresh').hidden = false; } }

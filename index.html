@@ -47,6 +47,7 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
 #toast{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:min(86vw,34em);word-break:keep-all;background:#1d1a0ce0;padding:9px 16px;font-weight:700;opacity:0;transition:opacity .25s;text-align:center}
 #map{position:absolute;right:14px;top:14px;width:min(200px,34vw);height:auto;border:2px solid #dce9ff;background:var(--blue)}
 #map.big{width:min(94vw,84vh);right:50%;top:50%;transform:translate(50%,-50%)}
+#tips{position:absolute;right:16px;bottom:16px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 14px;max-width:min(560px,56vw);font-size:13px;opacity:.6}#tips b{margin-right:1px;padding:0 5px;border:1px solid #f3e6a266;border-radius:3px;background:#0006}@media(any-pointer:coarse){#tips{display:none}}
 #btns{position:absolute;right:14px;bottom:16px;pointer-events:auto;text-align:right}@media not all and (any-pointer:coarse){#btns{display:none}}
 #btns button{background:#1d1a0ccc;color:var(--paper);padding:0 16px;margin:6px 0 0 6px}
 @media(max-width:700px){#stam{bottom:84px}#toast{bottom:190px}#pose{bottom:160px}#btns button{padding:0 11px;font-size:15px;margin-left:4px}#panel{align-items:flex-end;background:linear-gradient(0deg,#1d1a0cfa 45%,#1d1a0caa 65%,transparent 90%)}#panel>div{margin:auto 0 0}}
@@ -77,7 +78,8 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
   <div id="toast" role="status"></div>
   <div id="fps" hidden></div><div id="aim"></div><div id="pose"></div>
   <div id="stam"><span>체력</span><i><b id="bar"></b></i><span>손전등</span><i><b id="batt"></b></i></div>
-  <div id="btns"><button id="bUse">숨기</button><button id="bDuck">앉기</button><button id="bLight">손전등</button><button id="bMap">지도</button><button id="bCam">시점</button><button id="bPause">멈춤</button></div>
+  <div id="tips"><span><b data-k="forward"></b><b data-k="left"></b><b data-k="back"></b><b data-k="right"></b> 이동</span><span><b data-k="run"></b> 달리기</span><span><b data-k="duck"></b> 앉기</span><span><b data-k="use"></b> 숨기</span><span><b data-k="light"></b> 손전등</span><span><b data-k="burst"></b> 섬광</span><span><b data-k="map"></b> 지도</span><span><b data-k="view"></b> 시점</span><span><b data-k="pause"></b> 멈춤</span></div>
+  <div id="btns"><button id="bUse">숨기</button><button id="bDuck">앉기</button><button id="bLight">손전등</button><button id="bBurst">섬광</button><button id="bMap">지도</button><button id="bCam">시점</button><button id="bPause">멈춤</button></div>
 </div>
 <div id="card"><b></b><span></span></div>
 <div id="panel"><div>
@@ -91,6 +93,7 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
     <dt>앉기</dt><dd><b data-k="duck"></b>. 앉은 채 책상 밑으로 들어가면 숨습니다</dd>
     <dt>숨기</dt><dd><b data-k="use"></b>. 초록 불이 켜진 캐비닛. 들어가는 걸 들키면 끌려 나옵니다</dd>
     <dt>손전등</dt><dd><b data-k="light"></b>. 켜 두면 멀리서도 들킵니다</dd>
+    <dt>섬광</dt><dd><b data-k="burst"></b>. 야근령의 눈을 4초 동안 멀게 합니다. 건전지 30%</dd>
     <dt>기타</dt><dd><b data-k="map"></b> 지도, <b data-k="view"></b> 시점, <b data-k="mute"></b> 소리, <b data-k="pause"></b> 멈춤</dd>
   </dl>
   <small>등장하는 회사, 건물, 인물은 모두 지어낸 것입니다.</small>

@@ -240,14 +240,23 @@ function sign(text, bg, fg, w, h) {
 function limb(p, x, y, parts) { const g = new THREE.Group(); g.position.set(x, y, 0); parts.forEach(a => box(g, ...a)); p.add(g); return g; }
 function makeHero() {
   const g = new THREE.Group();
-  const stripes = mat(0xffffff, tex(64, 128, (c, w) => { for (let i = 0; i < 5; i++) { rect(c, '#5e1f16', 0, i * 26, w, 13); rect(c, '#1b1d26', 0, i * 26 + 13, w, 13); } speck(c, 64, 128, 500, .12); for (let i = 0; i < 6; i++) rect(c, '#0006', rnd(56), rnd(90), 3 + rnd(9), 10 + rnd(34)); }));
-  const skin = mat(0x6f5140), jean = mat(0x15161a), shoe = mat(0x1c2b27), sole = mat(0x77746a), gold = mat(0x8a6d2a), lime = mat(0x3a3f2a);
-  box(g, .78, .74, .42, stripes, 0, 1.12, 0); box(g, .8, .05, .44, lime, 0, .76, 0);
-  box(g, .5, .09, .46, sole, 0, 1.47, 0);
-  for (let i = 0; i <= 12; i++) { const t = i / 12 * Math.PI, b = new THREE.Mesh(new THREE.SphereGeometry(.026, 6, 5), gold); b.position.set(Math.cos(t) * .2, 1.44 - Math.sin(t) * .32, -.235); g.add(b); }
-  box(g, .14, .17, .05, gold, 0, 1.05, -.24);
-  const leg = x => limb(g, x, .75, [[.34, .58, .36, jean, 0, -.29, 0], [.36, .12, .48, shoe, 0, -.63, -.05], [.38, .05, .5, sole, 0, -.71, -.05]]);
-  const arm = x => limb(g, x, 1.44, [[.32, .46, .38, stripes, 0, -.2, 0], [.33, .04, .39, lime, 0, -.45, 0], [.27, .28, .3, skin, 0, -.6, 0]]);
+  // 크림색 턱시도: 재킷과 바지는 자잘한 결이 있는 천, 깃과 셔츠와 단추는 앞면 그림
+  const cloth = (col, n = 900) => mat(0xffffff, tex(128, 128, c => { rect(c, col, 0, 0, 128, 128); speck(c, 128, 128, n, .07); }), .95);
+  const cream = cloth('#b9b0a2'), navy = cloth('#2a2348'), white = mat(0xc9c6c0), black = mat(0x020203, null, .95), skin = mat(0x6f452b);
+  const front = mat(0xffffff, tex(256, 228, c => {
+    const shape = (col, ...pts) => { c.fillStyle = col; c.beginPath(); pts.forEach(([x, y]) => c.lineTo(x, y)); c.fill(); };
+    rect(c, '#b9b0a2', 0, 0, 256, 228); speck(c, 256, 228, 1800, .07);
+    shape('#d4d1cc', [92, 0], [164, 0], [142, 160], [114, 160]);                                       // 셔츠
+    rect(c, '#9d9993', 127, 20, 2, 140);
+    for (const m of [x => x, x => 256 - x]) { shape('#2a2348', [m(46), 0], [m(98), 0], [m(119), 160], [m(86), 166]); shape('#3a3162', [m(46), 0], [m(51), 0], [m(90), 165], [m(86), 166]); }   // 깃
+    rect(c, '#8e867a', 127, 166, 2, 62); rect(c, '#8e867a', 0, 186, 256, 2); rect(c, '#cfc7ba', 0, 188, 256, 2);
+    for (const y of [50, 88, 126, 176, 206]) { c.fillStyle = '#4b463f'; c.beginPath(); c.arc(128, y, 3.5, 0, 7); c.fill(); }
+  }), .95);
+  box(g, .92, .8, .48, [cream, cream, cream, cream, cream, front], 0, 1.13, 0);
+  for (const k of [-1, 1]) box(g, .17, .15, .07, black, k * .1, 1.46, -.27).rotation.z = k * .16;    // 나비넥타이
+  box(g, .07, .09, .09, black, 0, 1.46, -.275);
+  const leg = x => limb(g, x, .75, [[.42, .4, .45, navy, 0, -.2, 0], [.44, .34, .48, navy, 0, -.57, 0], [.445, .015, .485, black, 0, -.405, 0]]);
+  const arm = x => limb(g, x, 1.5, [[.42, .7, .46, cream, 0, -.33, 0], [.44, .05, .48, white, 0, -.7, 0], [.4, .1, .42, skin, 0, -.77, 0]]);
   const face = mat(0xffffff, tex(256, 256, c => {   // 특정 인물이 아닌 창작 종이 가면
     rect(c, '#c98f5a', 0, 0, 256, 256); speck(c, 256, 256, 500, .06);
     rect(c, '#1b130e', 0, 0, 256, 34);
@@ -264,8 +273,8 @@ function makeHero() {
   const back = mat(0xffffff, tex(128, 128, c => { rect(c, '#1b130e', 0, 0, 128, 128); rect(c, '#9b6a48', 0, 84, 128, 44); rect(c, '#fff', 0, 58, 128, 7); }));
   const head = new THREE.Mesh(new THREE.BoxGeometry(.74, .8, .58), [kraft, kraft, hair, kraft, back, face]); head.position.set(0, 1.9, 0); g.add(head);
   for (const x of [-.4, .4]) box(head, .08, .18, .14, kraft, x, 0, 0);
-  g.userData = { legs: [leg(-.2), leg(.2)], arms: [arm(-.56), arm(.56)], head };
-  return shade(g, .75);
+  g.userData = { legs: [leg(-.235), leg(.235)], arms: [arm(-.69), arm(.69)], head };
+  return shade(g, .85);
 }
 /* 야근령: 뼈대가 있는 모델을 복제하고, 게임 축(x 오른쪽, y 위, -z 정면) 기준으로 관절을 돌린다 */
 ghostModel.traverse(o => {

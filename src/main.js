@@ -79,11 +79,11 @@ const SIGNS11 = [['남자 화장실', 2, 7.52, 1.8], ['여자 화장실', 6, 7.5
 const SIDES = [[0, -1], [0, 1], [-1, 0], [1, 0]];      // 캐비닛이 등을 댄 벽 쪽. 칸 값은 LOCKER + 순번
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const LEVELS = [
-  { name:'11층', plan:FLOOR11, exits:[[9, 8, -1], [19, 8, -1]], halls:[SPAWN, [23, 23], [7, 23], [24, 11], [31, 9]], cards:3, ghosts:1, boss:true, speed:4.9, wall:'#c4c8c6', floor:'#3b3f45', ceil:'#b9bcb8', fog:0x0b0e11, light:.3 },
-  { name:'10층', cards:4, ghosts:1, speed:5.5, wall:'#9fb0a4', stripe:'#8a9d92', floor:'#59675f', fog:0x0b1210, light:.2 },
-  { name:'7층', dark:true, cards:3, ghosts:1, boss:true, speed:5.4, wall:'#7d858c', stripe:'#6d757c', floor:'#3c4046', fog:0x040506, light:.1 },
-  { name:'4층?', lit:true, cards:4, ghosts:2, speed:5.3, wall:'#cdb95c', stripe:'#bda84a', floor:'#97844a', ceil:'#d8cf9a', fog:0x2a230c, light:.42 },
-  { name:'1층 로비', twin:true, halls:[SPAWN, [26, 24], [6, 24], [26, 10], [22, 26]], cards:5, ghosts:2, boss:true, speed:5.6, wall:'#b77b68', stripe:'#a16554', floor:'#553a35', fog:0x120706, light:.18 },
+  { name:'11층', plan:FLOOR11, exits:[[9, 8, -1], [19, 8, -1]], halls:[SPAWN, [23, 23], [7, 23], [24, 11], [31, 9]], cards:3, ghosts:1, boss:true, speed:4.2, wall:'#c4c8c6', floor:'#3b3f45', ceil:'#b9bcb8', fog:0x0b0e11, light:.3 },
+  { name:'10층', cards:4, ghosts:1, speed:4.6, wall:'#9fb0a4', stripe:'#8a9d92', floor:'#59675f', fog:0x0b1210, light:.2 },
+  { name:'7층', dark:true, cards:3, ghosts:1, boss:true, speed:4.5, wall:'#7d858c', stripe:'#6d757c', floor:'#3c4046', fog:0x040506, light:.1 },
+  { name:'4층?', lit:true, cards:4, ghosts:2, speed:4.5, wall:'#cdb95c', stripe:'#bda84a', floor:'#97844a', ceil:'#d8cf9a', fog:0x2a230c, light:.42 },
+  { name:'1층 로비', twin:true, halls:[SPAWN, [26, 24], [6, 24], [26, 10], [22, 26]], cards:5, ghosts:2, boss:true, speed:4.6, wall:'#b77b68', stripe:'#a16554', floor:'#553a35', fog:0x120706, light:.18 },
 ];
 
 /* ───────── 평면 생성 ───────── */
@@ -211,15 +211,13 @@ const thin = r => Math.min(r[2] - r[0], r[3] - r[1]) < .2;
    s.staring    방금 발견하고 멈춰 서서 응시하는 중인가
    s.canSee     지금 플레이어가 보이는가
    s.sinceSeen  마지막으로 본 뒤 지난 시간(초), 본 적 없으면 Infinity
-   s.traced     보이지 않아도 어디 있는지 아는가. 숨거나 섬광을 맞히면 끊긴다
-   s.sinceTrace 위치를 놓친 뒤 지난 시간(초)
-   반환값: 'stun' | 'stare' | 'chase' 돌진 | 'stalk' 어디든 걸어서 따라옴 | 'search' 놓친 곳 주변을 뒤짐 | 'wander' 포기하고 떠남 */
+   s.sinceTrace 마지막으로 보거나 들은 뒤 지난 시간(초)
+   반환값: 'stun' | 'stare' | 'chase' 돌진 | 'search' 마지막 흔적 주변을 뒤짐 | 'wander' 포기하고 순찰. 보거나 듣지 않으면 위치를 모른다 */
 function decideGhost(s) {
   if (s.stunned) return 'stun';
   if (s.staring) return 'stare';
-  if (s.canSee || s.sinceSeen < (s.traced ? 2.5 : 1)) return 'chase';   // 모퉁이를 돌아도 잠시 기세가 남는다
-  if (s.traced) return 'stalk';
-  return s.sinceTrace < 10 ? 'search' : 'wander';
+  if (s.canSee || s.sinceSeen < 1.5) return 'chase';   // 모퉁이를 돌아도 잠시 기세가 남는다
+  return s.sinceTrace < 9 ? 'search' : 'wander';
 }
 
 /* ───────── 그리기 도구 ───────── */
@@ -392,8 +390,6 @@ function furnish() {
     hung.push({ n: name, x, y }); add(name, x * C, 0, y * C, FACING[k]);
   }
   map.forEach((v, i) => { const x = i % W, y = Math.floor(i / W); if (v !== OPEN && v !== CUBE) return; if (!(x % 2) && !(y % 2)) add('spr', x * C, 0, y * C); if (x % 4 === 2 && y % 4 === 1) add('vent', x * C, 0, y * C); if (x % 6 === 3 && y % 6 === 4) add('smoke', x * C, 0, y * C); });
-  // 줍는 물건은 빼놓은 의자나 복사지 상자 위에 놓여 있다
-  for (const o of items) { o.r = Math.random() * 6; add(o.kind === 'card' ? 'chair' : 'ream', o.x * C, 0, o.y * C, o.r); }
   for (const [name, spots] of Object.entries(list)) name === 'on' ? place('display', spots, lit) : place(name, spots);
 }
 
@@ -402,7 +398,7 @@ const FACING = [0, Math.PI, Math.PI / 2, -Math.PI / 2];   // SIDES 순번마다 
 const spin = ([a, b, c, d], k) => [[a, b, c, d], [-c, -d, -a, -b], [b, -c, d, -a], [-d, a, -b, c]][k];
 // 화분은 칸 한가운데가 아니라 벽이나 유리 쪽 구석에 둔다
 function nook(i) { let a = 0, b = 0; for (const [dx, dy] of SIDES) if (LINK.has(map[i + dx + dy * W])) { a ||= dx * 1.05; b ||= dy * 1.05; } return [a, b]; }
-const spark = tex(64, 64, c => { const q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fffbe8'); q.addColorStop(.12, '#fff4cc99'); q.addColorStop(.4, '#ffe9a81c'); q.addColorStop(1, '#0000'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); }); spark.userData.keep = true;
+const spark = tex(64, 64, c => { const q = c.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [t, v] of [[0, 235], [.2, 185], [.5, 105], [.8, 40], [1, 0]]) q.addColorStop(t, `rgb(${v},${v},${v})`); c.fillStyle = q; c.fillRect(0, 0, 64, 64); }); spark.userData.keep = true;   // 줍는 물건의 빛무리
 // 11층 창밖: 산 능선 아래 아파트와 도로의 불빛. 한 장을 360도로 두른다
 let sky; function night() {
   if (sky) return sky;
@@ -521,10 +517,14 @@ function build(n) {
     for (const [text, x, z, w] of SIGNS11) for (const f of [1, -1]) { const o = sign(text, '#23282b', '#c9c6ba', w * .72, .26); o.position.set(x * C, 2.8, z * C + f * .03); if (f < 0) o.rotation.y = Math.PI; world.add(o); }
   }
 
+  // 줍는 물건: 크게 키워 허공에 띄우고, 어둠 속에서도 보이게 스스로 빛난다
   for (const o of items) {
-    o.mesh = new THREE.Group(); o.mesh.position.set(o.x * C, 0, o.y * C); o.mesh.rotation.y = o.r; world.add(o.mesh);
-    for (const q of office[o.kind]) o.mesh.add(new THREE.Mesh(q.geometry, q.material));
-    o.glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: spark, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); o.glint.scale.setScalar(.34); o.glint.position.y = o.kind === 'card' ? .57 : .3; o.mesh.add(o.glint);   // 비닐과 금속에 언뜻 비치는 반짝임
+    const [size, color] = { card: [.62, 0x35c8ff], coffee: [.5, 0xffb060], battery: [.5, 0x8dff5a] }[o.kind], m = new THREE.Group(), at = new THREE.Box3();
+    if (o.kind === 'card') for (const [w, h, d, c, x, y] of [[.62, .4, .04, 0x35c8ff, 0, 0], [.16, .2, .05, 0xffffff, -.17, -.03], [.62, .07, .05, 0x0b3a78, 0, .14]]) box(m, w, h, d, new THREE.MeshBasicMaterial({ color: c }), x, y, 0);   // 멀리서도 카드로 보이는 단순한 모양
+    else for (const q of office[o.kind]) m.add(new THREE.Mesh(q.geometry, new THREE.MeshBasicMaterial({ map: q.material.map, color: q.material.color, vertexColors: q.material.vertexColors, side: THREE.DoubleSide })));
+    at.setFromObject(m); const k = size / Math.max(...at.getSize(spot).toArray()); m.scale.setScalar(k); m.position.copy(at.getCenter(spot)).multiplyScalar(-k);
+    o.r = Math.random() * 6; o.mesh = new THREE.Group(); o.mesh.position.set(o.x * C, 1.1, o.y * C); o.mesh.add(m); world.add(o.mesh);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: spark, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: .22 })); halo.scale.setScalar(1.9); o.mesh.add(halo);
   }
   ghosts = (L.halls || HALLS).slice(1).slice(0, L.ghosts).map(([x, y], i) => {
     const m = makeGhost(); m.position.set(x * C, 0, y * C); world.add(m);
@@ -695,7 +695,7 @@ function burst() {   // 정면 11m 안에서 얼굴을 보고 있는 야근령�
   const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw); let hit = false;
   for (const g of ghosts) {
     const x = g.m.position.x - P.x, z = g.m.position.z - P.z, d = Math.hypot(x, z);
-    if (d < 11 && x * fx + z * fz > d * .8 && sees(P.x, P.z, g.m.position.x, g.m.position.z)) { hit = true; g.stun = now + 4; g.seenAt = g.heardAt = g.notice = -Infinity; g.next = null; voice(g); scream(.9, 1.2, g.pan); }
+    if (d < 11 && x * fx + z * fz > d * .8 && sees(P.x, P.z, g.m.position.x, g.m.position.z)) { hit = true; g.stun = now + 4; g.seenAt = g.heardAt = g.tracedAt = g.notice = -Infinity; g.next = null; voice(g); scream(.9, 1.2, g.pan); }
   }
   { const x = boss.m.position.x - P.x, z = boss.m.position.z - P.z, d = Math.hypot(x, z); if (boss.m.visible && d < 11 && x * fx + z * fz > d * .8 && sees(P.x, P.z, P.x + x, P.z + z)) { boss.m.visible = false; boss.wake = now + 25 + rnd(15); } }
   if (hit) P.cold = now + 8;
@@ -793,7 +793,7 @@ function movePlayer(dt) {
   P.tired = P.stam <= 0 || (P.tired && P.stam < .25);
   P.running = !!(go && run && !P.tired && !P.crouch && f > -.3);
   P.rest = P.running ? .6 : P.rest - dt;                                     // 멈춘 뒤 0.6초부터 회복
-  P.stam = Math.max(0, Math.min(1, P.stam + (P.running ? (P.buzz ? 0 : -.19) : P.rest > 0 ? 0 : P.spd < 1 ? .2 : .13) * dt));
+  P.stam = Math.max(0, Math.min(1, P.stam + (P.running ? (P.buzz ? 0 : -.14) : P.rest > 0 ? 0 : P.spd < 1 ? .28 : .18) * dt));
   const v = P.running ? 7.2 : P.crouch ? 2.2 : f < 0 ? 3.6 : 4.4, sn = Math.sin(P.yaw), cs = Math.cos(P.yaw), a = ease(go ? 12 : 16, dt);
   P.vx += ((-sn * f + cs * s) * v - P.vx) * a; P.vz += ((-cs * f - sn * s) * v - P.vz) * a;
   const ox = P.x, oz = P.z, shape = P.crouch ? ducking : standing;
@@ -814,12 +814,12 @@ function movePlayer(dt) {
   const cx = cellOf(P.x), cy = cellOf(P.z);
   for (let y = Math.max(0, cy - 3); y <= Math.min(H - 1, cy + 3); y++) for (let x = Math.max(0, cx - 3); x <= Math.min(W - 1, cx + 3); x++) seen[idx(x, y)] = 1;
 }
-// 얼마나 멀리서 보이는가: 손전등을 끄거나 앉으면 짧아지고, 위치를 놓쳤을 때는 등 뒤를 바로 곁만 느낀다
+// 얼마나 멀리서 보이는가: 손전등을 끄거나 앉으면 짧아지고, 쫓는 중이 아니면 등 뒤는 바로 곁만 느낀다
 function ghostSees(g, dist) {
   const p = g.m.position, a = g.m.rotation.y, front = (-Math.sin(a) * (P.x - p.x) - Math.cos(a) * (P.z - p.z)) / (dist || 1), chasing = g.mode === 'chase';
   if (P.hidden && !(chasing && dist < 6)) return false;
   const range = 18 * (P.light || L.lit ? 1 : .55) * (P.crouch ? .6 : 1);
-  return dist < (chasing || now > P.cold || front > .1 ? range : 3) && sees(p.x, p.z, P.x, P.z);
+  return dist < (chasing || front > .1 ? range : 3) && sees(p.x, p.z, P.x, P.z);
 }
 const nearCell = (x, y, n) => { for (let t = 0; t < 12; t++) { const a = x + rnd(n * 2 + 1) - n, b = y + rnd(n * 2 + 1) - n; if (a > 0 && b > 0 && a < W && b < H && map[idx(a, b)] === OPEN) return [a, b]; } };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, m) => Math.max(-m, Math.min(m, v));
@@ -848,50 +848,57 @@ function nextCell([cx, cy], goal) {
   }
   return next;
 }
-// 두 번째 야근령은 뒤쫓는 대신 플레이어가 갈 만한 곳을 먼저 막는다
+// 두 번째 야근령은 이따금 플레이어가 갈 만한 곳을 먼저 지킨다
 function ambush(here) {
   const to = got < L.cards ? items.filter(o => o.kind === 'card' && !o.taken).map(o => [o.x, o.y]) : exits;
   return to.reduce((a, b) => Math.hypot(b[0] - here[0], b[1] - here[1]) < Math.hypot(a[0] - here[0], a[1] - here[1]) ? b : a, to[0] || here);
 }
+// 순찰할 곳. 숨었거나 막 따돌린 플레이어에게서는 멀리 떠나고, 평소에는 가끔 근처를 돈다
+function patrol(g, here) {
+  const halls = L.halls || HALLS, r = Math.random();
+  if (now < P.cold) return halls.map(h => [Math.hypot(h[0] - here[0], h[1] - here[1]) * (.7 + Math.random() * .6), h]).sort((a, b) => b[0] - a[0])[0][1];
+  return (r < .3 && nearCell(...here, 9)) || (g.flank && r < .6 && ambush(here)) || halls[rnd(halls.length)];
+}
 function moveGhost(g, dt) {
   if (now < 8) return 99;   // 시작 직후 8초는 봐준다
   const p = g.m.position, dist = Math.hypot(P.x - p.x, P.z - p.z), here = side(P), was = g.mode;
-  const stunned = now < g.stun, canSee = !stunned && ghostSees(g, dist), traced = !P.hidden && now > P.cold;
+  const stunned = now < g.stun, canSee = !stunned && ghostSees(g, dist);
   if (canSee) {
     if (now - g.seenAt > 5) { g.notice = now; beep(1900, 1500, .7, .09, 'sine'); beep(52, 40, .9, .5); if (!P.taught) { P.taught = true; toast(keyName(opt.keys.burst) + ' 섬광'); } }
     g.seenAt = now;
   }
   if (dist < P.noise) g.heardAt = now;
-  if (traced || canSee || g.heardAt === now) { g.last = here; g.tracedAt = now; }
-  else if (P.hidden && g.tracedAt >= now - dt * 1.5) g.last = now - g.seenAt < .5 ? here : nearCell(...here, 4) || here;   // 들어가는 걸 봤으면 곧장 오고, 몰래 숨었으면 근처라는 것만 안다
-  g.mode = decideGhost({ stunned, staring: now - g.notice < .9 && dist > 3, canSee, sinceSeen: now - g.seenAt, traced, sinceTrace: now - g.tracedAt });
+  // sure: 숨은 자리까지 아는가. 들어가는 걸 봤거나 숨소리를 들었을 때만 숨은 플레이어를 끌어낸다
+  if (stunned) g.sure = false; else if (canSee || g.heardAt === now) g.sure = true; else if (!P.hidden && now - g.seenAt > 1) g.sure = false;
+  if (!stunned && (canSee || g.heardAt === now || (g.sure && now - g.seenAt < 1))) { g.last = here; g.tracedAt = now; }
+  g.mode = decideGhost({ stunned, staring: now - g.notice < .9 && dist > 3, canSee, sinceSeen: now - g.seenAt, sinceTrace: now - g.tracedAt });
+  if (g.mode === 'wander') g.sure = false;
   if (g.mode === 'search' && !g.last) g.mode = 'wander';
   if (g.mode === 'chase' && was !== 'chase' && now - g.yell > 6) { g.yell = now; voice(g); scream(1.3, 1.6, g.pan); }
-  // 뛰는 소리를 들었거나 멀리 떨어졌으면 걸음을 재촉한다
-  const speed = { stun: 0, stare: 0, chase: L.speed, stalk: now - g.heardAt < 2 && P.running ? 4 : dist > 24 ? 4 : 3, search: 3.4, wander: 2.6 }[g.mode];
+  const speed = { stun: 0, stare: 0, chase: L.speed, search: 3.4, wander: 2.8 }[g.mode];
   const own = side(p), same = (a, b) => a[0] === b[0] && a[1] === b[1], direct = canSee && dist < 9 && clear(p, P, dist);
   let tx = P.x, tz = P.z;
   if (direct) g.next = null;
   else {
     if (!g.next || g.mode !== was || Math.hypot(g.next[0] * C - p.x, g.next[1] * C - p.z) < .12) {
-      if (g.mode === 'wander') { if (!g.goal || same(g.goal, own)) g.goal = (L.halls || HALLS).map(h => [Math.hypot(h[0] - here[0], h[1] - here[1]) * (.5 + Math.random()), h]).sort((a, b) => b[0] - a[0])[0][1]; }   // 플레이어와 먼 쪽으로 떠난다
+      if (g.mode === 'wander') { if (!g.goal || was !== 'wander' || same(g.goal, own)) g.goal = patrol(g, here); }
       else g.goal = null;
       if (g.mode === 'search' && same(g.last, own)) g.last = nearCell(...own, 4) || g.last;   // 흔적이 끊긴 곳 주변을 뒤진다
-      g.next = panes[idx(cellOf(p.x), cellOf(p.z))] ? own : nextCell(own, g.mode === 'wander' ? g.goal : g.mode === 'stalk' && g.flank && dist > 10 ? ambush(here) : g.last || here);
+      g.next = panes[idx(cellOf(p.x), cellOf(p.z))] ? own : nextCell(own, g.mode === 'wander' ? g.goal : g.last || here);
     }
     tx = g.next[0] * C; tz = g.next[1] * C;
   }
   const d = Math.hypot(tx - p.x, tz - p.z), step = Math.min(d, speed * dt);
   if (d > .001) { p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; }
-  // 위치를 아는 동안은 벽 너머에서도 플레이어를 노려보고, 놓치면 두리번거린다
-  const at = Math.atan2(p.x - P.x, p.z - P.z), knows = g.mode === 'stare' || g.mode === 'chase' || g.mode === 'stalk', head = d > .05 && speed ? Math.atan2(p.x - tx, p.z - tz) : knows ? at : g.m.rotation.y;
+  // 쫓는 동안은 플레이어를 노려보고, 놓치면 두리번거린다
+  const at = Math.atan2(p.x - P.x, p.z - P.z), knows = g.mode === 'stare' || g.mode === 'chase', head = d > .05 && speed ? Math.atan2(p.x - tx, p.z - tz) : knows ? at : g.m.rotation.y;
   const body = knows ? at + clamp(wrap(head - at), 1.3) : head;
   g.m.rotation.y += wrap(body - g.m.rotation.y) * ease(g.mode === 'chase' ? 10 : 5, dt);
   const yaw = knows ? at : g.m.rotation.y + Math.sin(now * 1.3 + g.m.id) * 1.1, pitch = knows ? Math.atan2(P.eye - (2.3 - g.rage * 1.2), Math.max(1, dist)) : -.15;
   g.gaze[0] += wrap(yaw - g.gaze[0]) * ease(knows ? 14 : 3, dt); g.gaze[1] += (pitch - g.gaze[1]) * ease(8, dt);
   const beat = Math.floor(g.phase / Math.PI); g.phase += dt * speed * 1.7; g.rage += ((g.mode === 'chase' ? 1 : 0) - g.rage) * ease(6, dt); stalk(g); voice(g);
   if (g.pan && Math.floor(g.phase / Math.PI) !== beat) puff(260, .2, g.mode === 'chase' ? 3 : 1.8, g.pan);
-  if (dist < 1.15 && g.mode !== 'stun' && !(P.hidden && g.mode === 'wander') && clear(p, P, dist)) { state = 'dead'; $('toast').style.opacity = 0; caughtBy = g; deadT = 0; $('hud').hidden = true; scream(1.5, .75); beep(60, 28, 1.2, .8); }
+  if (dist < 1.15 && g.mode !== 'stun' && !(P.hidden && !g.sure) && clear(p, P, dist)) { state = 'dead'; $('toast').style.opacity = 0; caughtBy = g; deadT = 0; $('hud').hidden = true; scream(1.5, .75); beep(60, 28, 1.2, .8); }
   return dist;
 }
 function moveCamera(x, z, dt) {
@@ -934,7 +941,7 @@ function moveBoss(dt) {
     if (i === undefined) return; const [sx, sz] = pick(i), x = i % W * C, z = Math.floor(i / W) * C, k = touches(x + sx * .7, z + sz * .7, .3, standing) ? 0 : .7; p.set(x + sx * k, 0, z + sz * k); if (watched()) return;
     Object.assign(b, { lurk: true, seen: false, next: null, held: false, stretch: 0, stage: 0, tilt: 0 }); b.m.rotation.y = Math.atan2(-sx, -sz); b.m.visible = true;
   }
-  const dist = Math.hypot(p.x - P.x, p.z - P.z), at = Math.atan2(p.x - P.x, p.z - P.z), hid = P.hidden || P.locker;
+  const dist = Math.hypot(p.x - P.x, p.z - P.z), at = Math.atan2(p.x - P.x, p.z - P.z), hid = P.hidden || P.locker, busy = ghosts.some(g => g.mode === 'chase' || g.mode === 'stare');   // 야근령에게 쫓기는 동안은 움직이지도 붙잡지도 않는다
   if (watched()) {
     if (!b.held) {
       b.held = b.seen = true;
@@ -944,17 +951,17 @@ function moveBoss(dt) {
     }
     b.stretch = Math.min(1, b.stretch + dt * (b.stage === 2 ? .12 : .06)); b.wait = .35;   // 보고 있어도 목만은 아주 천천히 늘어난다
   } else {
-    b.held = false; b.wait -= dt; if (dist > 36) return void (b.m.visible = false);   // 너무 멀어지면 다른 구석에서 다시 기다린다
+    b.held = false; b.wait = busy ? 3 : b.wait - dt; if (dist > 36) return void (b.m.visible = false);   // 너무 멀어지면 다른 구석에서 다시 기다린다
     if (b.lurk && (b.seen || !hid && dist < 6 && clear(p, P, dist))) { b.lurk = false; b.wait = .5; }
     if (!b.lurk && b.wait < 0 && !(hid && dist < 3.2)) {
       const own = side(p), here = side(P), near = dist < 4 && clear(p, P, dist); let tx = P.x, tz = P.z;
       if (!near) { if (!b.next || Math.hypot(b.next[0] * C - p.x, b.next[1] * C - p.z) < .12) b.next = panes[idx(cellOf(p.x), cellOf(p.z))] && Math.hypot(own[0] * C - p.x, own[1] * C - p.z) > .12 ? own : nextCell(own, here); tx = b.next[0] * C; tz = b.next[1] * C; } else b.next = null;
-      const d = Math.hypot(tx - p.x, tz - p.z), go = Math.min(d, 3.7 * dt); if (d > .001) { p.x += (tx - p.x) / d * go; p.z += (tz - p.z) / d * go; b.m.rotation.y = Math.atan2(p.x - tx, p.z - tz); }
+      const d = Math.hypot(tx - p.x, tz - p.z), go = Math.min(d, 3.3 * dt); if (d > .001) { p.x += (tx - p.x) / d * go; p.z += (tz - p.z) / d * go; b.m.rotation.y = Math.atan2(p.x - tx, p.z - tz); }
       if ((b.click -= dt) < 0) { b.click = Math.max(.16, dist / 14); click(p); }   // 가까울수록 빨라진다
     }
   }
   stand(b.m, { stage: b.stage, tilt: b.tilt, stretch: b.stretch * [0, .6, 1, .6][b.stage], sway: calm ? 0 : Math.sin(now * .7) }); b.m.userData.face.material.uniforms.t.value = calm ? 0 : now;
-  if (dist < 1.2 && !hid && clear(p, P, dist)) { state = 'meet'; b.t = 0; $('toast').style.opacity = 0; $('hud').hidden = true; b.from = cam.position.clone(); b.look = cam.getWorldDirection(new THREE.Vector3()); puff(420, 1.5, 1.6, master, 'bandpass'); beep(48, 190, 1.4, .7); }
+  if (dist < 1.2 && !hid && !busy && clear(p, P, dist)) { state = 'meet'; b.t = 0; $('toast').style.opacity = 0; $('hud').hidden = true; b.from = cam.position.clone(); b.look = cam.getWorldDirection(new THREE.Vector3()); puff(420, 1.5, 1.6, master, 'bandpass'); beep(48, 190, 1.4, .7); }
 }
 function click(p) {   // 볼펜 '딸깍'
   if (!ac) return; const o = ac.createPanner(); o.panningModel = 'HRTF'; o.refDistance = 3; o.setPosition(p.x, 1.2, p.z); o.connect(mon);
@@ -975,10 +982,10 @@ function meet(dt) {
 }
 function step(dt) {
   now += dt; total += dt;
-  movePlayer(dt); if (P.hidden) P.cold = now + 4;   // 숨은 곳에서 나와도 4초는 위치를 모른다
+  movePlayer(dt); if (P.hidden && !P.noise) P.cold = now + 12;   // 숨은 곳에서 나와도 한동안은 야근령이 이쪽으로 순찰하지 않는다. 캐비닛에서 숨소리가 새면 다시 온다
   for (const o of items) {
     if (o.taken) continue;
-    o.glint.material.opacity = .12 + .5 * Math.max(0, Math.sin(now * 1.7 + o.r)) ** 6;
+    o.mesh.rotation.y = now * 1.6 + o.r; o.mesh.position.y = 1.1 + (calm ? 0 : Math.sin(now * 2.6 + o.r) * .09);
     if (Math.hypot(o.x * C - P.x, o.y * C - P.z) > 1.3) continue;
     o.taken = true; o.mesh.visible = false;
     if (o.kind === 'battery') { P.batt = Math.min(1, P.batt + .6); }
@@ -1066,7 +1073,7 @@ if (location.hash === '#selftest') {
     for (let y = 0; y < H; y++) if (!g[idx(0, y)] || !g[idx(W - 1, y)]) bad++;
   }
   const ok = (c, why) => { if (!c) { bad++; console.log('실패: ' + why); } }, ghost = o => decideGhost({ canSee: false, sinceSeen: Infinity, sinceTrace: Infinity, ...o });
-  ok(ghost({ canSee: true }) === 'chase' && ghost({ canSee: true, stunned: true }) === 'stun' && ghost({ traced: true, sinceSeen: 9 }) === 'stalk' && ghost({ sinceTrace: 5 }) === 'search' && ghost({}) === 'wander', '야근령 판단');
+  ok(ghost({ canSee: true }) === 'chase' && ghost({ canSee: true, stunned: true }) === 'stun' && ghost({ sinceTrace: 5 }) === 'search' && ghost({}) === 'wander', '야근령 판단');
   { const keep = map; map = new Uint8Array(W * H); map[idx(5, 5)] = DESK; const z = 5 * C + .4;
     ok(touches(5 * C, z, R, standing) && !touches(5 * C, z, R, ducking), '책상 밑은 앉아야 들어간다');
     const p = { x: 5 * C, z }; push(p, R, standing); ok(!touches(p.x, p.z, R - .01, standing), '밀어내면 겹치지 않는다');

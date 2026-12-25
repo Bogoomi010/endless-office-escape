@@ -11,6 +11,8 @@ import { makeRoom, SEAT } from './meeting.js';
 // 빌드 없이 GitHub Pages에서도, Vite에서도 풀리는 표준 경로 표기
 const ghostUrl = new URL('./models/ghost.glb', import.meta.url).href, officeUrl = new URL('./models/office.glb', import.meta.url).href;
 
+// 휴대폰은 메모리가 모자라면 탭째 꺼진다. 큰 그림과 소리를 절반 해상도로 쓴다
+const lite = matchMedia('(pointer:coarse)').matches;
 /* 실사 표면 사진(Poly Haven, CC0). _d 색, _n 요철, _r 거칠기 */
 const files = ['carpet', 'plaster', 'concrete', 'wood', 'tile', 'grass', 'table'].flatMap(n => ['d', 'n', 'r'].map(k => `${n}_${k}`)), photo = {}, office = {}; let ghostModel;
 // 진행 막대를 옮기고, 화면에 그려질 틈을 준다(숨은 탭에서도 멈추지 않게 rAF 대신 타이머)
@@ -20,6 +22,7 @@ try {
   const glb = u => new GLTFLoader().loadAsync(u).then(r => r.scene);
   await Promise.all([glb(ghostUrl).then(m => ghostModel = m), glb(officeUrl).then(m => { for (const o of m.children) office[o.name] = o.isMesh ? [o] : o.children; }), ...files.map(async name => {
     const t = await new THREE.TextureLoader().loadAsync(new URL(`./textures/${name}.webp`, import.meta.url).href);
+    if (lite) { const c = document.createElement('canvas'); c.width = c.height = 512; c.getContext('2d').drawImage(t.image, 0, 0, 512, 512); t.image = c; }
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.userData.keep = true; if (name.endsWith('_d')) t.colorSpace = THREE.SRGBColorSpace;
     photo[name] = t;
   })].map(p => p.then(tick)));
@@ -252,8 +255,8 @@ scene.add(hemi, lamp, torch, torch.target);
 // ponytail: 가까운 형광등 5개만 진짜 빛을 낸다(벽 그림자 없음). 빛샘이 거슬리면 라이트맵으로 교체
 const pool = Array.from({ length: 5 }, () => new THREE.PointLight(0xfff0c8, 0, 12, 1.6)); scene.add(...pool);
 function tex(w, h, draw, rx = 1, ry = 1) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  draw(c.getContext('2d', { willReadFrequently: true }), w, h);   // CPU로 그린다. GPU 캔버스는 blur 한 번마다 캔버스 크기의 버퍼를 만들어 수 GB를 쓴다
+  const c = document.createElement('canvas'), k = lite && w >= 1024 && h >= 1024 ? .5 : 1; c.width = w * k; c.height = h * k;
+  const q = c.getContext('2d', { willReadFrequently: true }), to = q.setTransform; q.setTransform = (...m) => to.apply(q, m.map(v => v * k)); q.scale(k, k); draw(q, w, h);   // CPU로 그린다. GPU 캔버스는 blur 한 번마다 캔버스 크기의 버퍼를 만들어 수 GB를 쓴다
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
   t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
@@ -455,7 +458,7 @@ const boss = { m: makeBoss({ tex, rect, speck, shade }) }; scene.add(boss.m);
 const room = makeRoom({ tex, rect, surf, office, veneer }), grin = makeGrin({ tex }); room.position.set(-60, 0, -60); grin.visible = false; scene.add(room, grin);
 function build(n) {
   room.visible = grin.visible = false;
-  lv = n; L = LEVELS[n]; for (const g of ghosts) if (g.pan) { g.rasp?.s.stop(); g.pan.disconnect(); }
+  lv = n; L = LEVELS[n]; for (const g of ghosts) { g.m.traverse(o => o.skeleton?.dispose()); if (g.pan) { g.rasp?.s.stop(); g.pan.disconnect(); } }
   if (world) { scene.remove(world); world.traverse(o => { if (!o.geometry?.userData.keep) o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); [].concat(o.material || []).forEach(m => { if (m.userData.keep) return; if (!m.map?.userData.keep) m.map?.dispose(); m.dispose(); }); }); }
   world = new THREE.Group(); scene.add(world);
   const made = generate(L); map = made.g; way = made.turn; panes = glaze(map); spun = [];
@@ -519,7 +522,7 @@ function build(n) {
   const across = L.plan ? W - 3 : W, mid = (L.plan ? 17 : (W - 1) / 2) * C;   // 11층 바닥과 천장은 창 안쪽까지만
   const flat = (m, y, up) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(across * C, across * C), m); p.rotation.x = up ? -Math.PI / 2 : Math.PI / 2; p.position.set(mid, y, mid); world.add(p); };
   // 50cm 카펫 타일을 결이 엇갈리게 깐다
-  const pile = surf('carpet', 1, L.floor); pile.map = tex(1024, 1024, c => { for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { c.save(); c.translate(x * 512 + 256, y * 512 + 256); if ((x + y) % 2) c.rotate(Math.PI / 2); c.drawImage(photo.carpet_d.image, 0, 0, 700, 700, -256, -256, 512, 512); rect(c, (x + y) % 2 ? '#0000000a' : '#ffffff05', -256, -256, 512, 512); rect(c, '#0004', -256, -256, 512, 3); rect(c, '#0004', -256, -256, 3, 512); c.restore(); } });
+  const pile = surf('carpet', 1, L.floor); pile.map = tex(1024, 1024, c => { for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { c.save(); c.translate(x * 512 + 256, y * 512 + 256); if ((x + y) % 2) c.rotate(Math.PI / 2); const p = photo.carpet_d.image, q = p.width * .68; c.drawImage(p, 0, 0, q, q, -256, -256, 512, 512); rect(c, (x + y) % 2 ? '#0000000a' : '#ffffff05', -256, -256, 512, 512); rect(c, '#0004', -256, -256, 512, 3); rect(c, '#0004', -256, -256, 3, 512); c.restore(); } });
   pile.normalScale.set(.25, .25); flat(pile, 0, true);
   const ceil = mat(0xffffff, tex(1280, 1280, (c, w, h) => {   // 60cm 흡음 텍스와 T바
     const q = w / 5; for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) { const v = 196 + rnd(16); rect(c, `rgb(${v},${v},${v - 5})`, x * q, y * q, q, q); }
@@ -580,7 +583,7 @@ const volume = () => { if (!master) return; master.gain.value = muted ? 0 : .5 *
 function audio() {
   if (ac) return void ac.resume();
   try {
-    ac = new (window.AudioContext || window.webkitAudioContext)(); [master, amb, mon] = [0, 0, 0].map(() => ac.createGain()); volume(); { const c = ac.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 14; c.attack.value = .002; c.release.value = .18; const out = ac.createGain(); out.gain.value = .8; master.connect(c).connect(out).connect(ac.destination); }   // 비명과 추격음이 겹쳐도 찢어지지 않게
+    ac = new (window.AudioContext || window.webkitAudioContext)(lite ? { sampleRate: 24000 } : {}); [master, amb, mon] = [0, 0, 0].map(() => ac.createGain()); volume(); { const c = ac.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 14; c.attack.value = .002; c.release.value = .18; const out = ac.createGain(); out.gain.value = .8; master.connect(c).connect(out).connect(ac.destination); }   // 비명과 추격음이 겹쳐도 찢어지지 않게
     muff = ac.createBiquadFilter(); muff.frequency.value = 20000; muff.connect(master); amb.connect(muff); mon.connect(muff);   // 캐비닛 안에서는 바깥 소리가 먹먹해진다
     hush = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = hush.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const hall = ac.createConvolver(), ir = ac.createBuffer(2, ac.sampleRate * 1.6, ac.sampleRate), wet = ac.createGain(); wet.gain.value = .3;   // 빈 복도의 울림

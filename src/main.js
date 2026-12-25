@@ -577,10 +577,9 @@ function build(n) {
 /* ───────── 소리 ─────────
    Freesound CC0 녹음을 tools/sounds.sh로 가공한 파일. 소리를 못 받아도 게임은 그대로 진행된다 */
 const LOOPS = { room: 'amb', hum: 'amb', bed: 'amb', tense: 'amb', chase: 'amb', breath: 'master' }, SHOTS = ['rasp', 'chair', 'scream', 'sting', 'chime', 'suck', 'crack', 'pen', 'shut', 'open', 'lift', 'thud', 'printer', 'flick', 'laugh', 'laugh2', 'ring', 'tick', 'snow'];
-// 대사(src/voices)와 자막. b_는 연구소장령, g_는 야근령
-const LINES = { b_sit: '앉게.', b_staff: '', b_clock: '', b_board: '', b_last: '', b_pen: '', b_floor: '', b_cards: '', b_shirt: '', b_home: '', b_echo: '', b_good: '음, 좋네.', b_next: '그럼, 다음 질문.', b_wrong: '틀렸네. 자네, 야근이네.', b_late: '시간 다 됐네.', b_end: '회의 끝났네. 가서 일하게.',
-  g_where: '어디 가…?', g_notyet: '아직, 퇴근 시간 아니야…', g_here: '여기 있지?', g_found: '찾았다', g_together: '우리, 같이 야근하자…', g_who: '거기… 누구야?', g_light: '불 좀 꺼 줘…', g_come: '이리 와…' };
-const fetched = url => fetch(url.href).then(r => r.arrayBuffer()).catch(() => null), raw = Object.fromEntries([...[...Object.keys(LOOPS), ...SHOTS].map(n => [n, fetched(new URL(`./sounds/${n}.mp3`, import.meta.url))]), ...Object.keys(LINES).map(n => [n, fetched(new URL(`./voices/${n}.mp3`, import.meta.url))])]), snd = {}, layer = {};
+// 대사(src/voices). b_는 연구소장령, g_는 야근령
+const LINES = [...['sit', 'staff', 'clock', 'board', 'last', 'pen', 'floor', 'cards', 'shirt', 'home', 'echo', 'good', 'next', 'wrong', 'late', 'end'].map(n => 'b_' + n), ...['where', 'notyet', 'here', 'found', 'together', 'who', 'light', 'come'].map(n => 'g_' + n)];
+const fetched = url => fetch(url.href).then(r => r.arrayBuffer()).catch(() => null), raw = Object.fromEntries([...[...Object.keys(LOOPS), ...SHOTS].map(n => [n, fetched(new URL(`./sounds/${n}.mp3`, import.meta.url))]), ...LINES.map(n => [n, fetched(new URL(`./voices/${n}.mp3`, import.meta.url))])]), snd = {}, layer = {};
 let ac, master, muff, amb, mon, hush, muted = false;
 const volume = () => { if (!master) return; master.gain.value = muted ? 0 : .5 * opt.vol; amb.gain.value = opt.amb; mon.gain.value = opt.mon; };
 function audio() {
@@ -601,15 +600,16 @@ function sfx(name, vol, out = master, rate = 1) {
   if (!snd[name]) return;
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = snd[name]; s.playbackRate.value = rate * (.94 + Math.random() * .12); g.gain.value = vol; s.connect(g).connect(out); s.start();
 }
-// 연구소장령의 말. 새 말이 앞의 말을 끊는다. 걸리는 시간(초)을 돌려준다
+// 연구소장령의 말. 플레이어가 일찍 답하면 하던 말을 사그라뜨리고 받는다. 걸리는 시간(초)을 돌려준다
 let talk; function say(name) {
-  hushUp(); if (LINES[name]) $('quizQ').textContent = LINES[name]; if (!ac || !snd[name]) return 1;
-  talk = ac.createBufferSource(); const g = ac.createGain(); g.gain.value = 1.5; talk.buffer = snd[name]; talk.connect(g).connect(master); talk.start(); return talk.buffer.duration;
+  if (!ac || !snd[name]) { hushUp(); return 1; }
+  let left = talk ? talk.over - ac.currentTime : 0; if (left < 0 || left > 1) { hushUp(); left = 0; }   // 앞말이 거의 끝났으면 마저 듣는다
+  talk = ac.createBufferSource(); const g = talk.vol = ac.createGain(); g.gain.value = 1.5; talk.buffer = snd[name]; talk.connect(g).connect(master); talk.start(ac.currentTime + left); const len = talk.buffer.duration - .4 + left; talk.over = ac.currentTime + len; return len;   // 끝의 여운은 다음 장면에 걸친다
 }
-const hushUp = () => { try { talk?.stop(); } catch {} talk = null; };
-// 야근령의 말은 있는 방향에서 들리고 자막이 뜬다
+const hushUp = () => { if (talk) { talk.vol.gain.setTargetAtTime(0, ac.currentTime, .07); talk.stop(ac.currentTime + .5); } talk = null; };   // 뚝 끊지 않고 사그라들게
+// 야근령의 말은 있는 방향에서 들린다
 let spoke = -9; function speak(g, name) {
-  if (now - spoke < 4 && now >= spoke) return; spoke = now; g.laugh = now + 1.6; toast(`“${LINES[name]}”`, 2200); if (g.pan) { g.pan.setPosition(g.m.position.x, 2, g.m.position.z); sfx(name, 2.4 + (g.dist || 0) / 4, g.pan); }
+  if (now - spoke < 4 && now >= spoke) return; spoke = now; g.laugh = now + 1.6; if (g.pan) { g.pan.setPosition(g.m.position.x, 2, g.m.position.z); sfx(name, 2.4 + (g.dist || 0) / 4, g.pan); }
 }
 // 계속 도는 소리. 파일 양 끝 0.05초는 압축으로 뭉개져 빼고 돌린다
 function loopOf(name, out) {
@@ -646,7 +646,7 @@ function voice(g) {
   g.pan ??= speaker(p.x, 2, p.z); if (!g.rasp && snd.rasp) g.rasp = loopOf('rasp', g.pan);
   if (g.mode === 'stalk' && now > g.giggle) {   // 웃음과 속삭임을 번갈아 낸다
     if (g.told = !g.told) { g.laugh = now + 4; g.giggle = now + 6.5; g.pan.setPosition(p.x, 2, p.z); sfx(Math.random() < .55 ? 'laugh' : 'laugh2', 2 + (g.dist || 0) / 5, g.pan); }
-    else { g.giggle = now + 3 + Math.random() * 2; speak(g, any(['g_where', 'g_notyet', 'g_together', 'g_come', P.light ? 'g_light' : 'g_come'])); }
+    else { g.giggle = now + 5 + Math.random() * 2; speak(g, any(['g_where', 'g_notyet', 'g_together', 'g_come', P.light ? 'g_light' : 'g_come'])); }
   }   // 멀어도 들리게
   const calmNow = g.mode !== 'chase', on = Math.sin(now * .9 + g.m.id) > (calmNow ? .1 : -.6);   // 막힌 숨이 끊겼다 이어진다
   fade(g.rasp, on ? calmNow ? 1.6 : 2.4 : .15, .15); g.rasp?.s.playbackRate.setTargetAtTime(calmNow ? .85 : 1.3, ac.currentTime, .2);
@@ -1127,13 +1127,14 @@ function ask() {
 }
 function answer(i) {
   if (state !== 'quiz' || !Q.open || Q.done) return; const b = $('quizA').children[i], ok = Q.all[i] === Q.a; b.className = ok ? 'yes' : 'no'; Q.done = true; Q.t = 0; Q.ok = ok;
-  if (ok) { [520, 780].forEach((f, i) => beep(f, f, .14, .2, 'triangle', i * .07)); Q.n++; Q.wait = say(Q.n > 2 ? 'b_end' : any(['b_good', 'b_next'])); } else { beep(110, 60, .5, .5, 'sawtooth'); Q.dark = 9; Q.wait = say('b_wrong') * .9; }
+  if (ok) { [520, 780].forEach((f, i) => beep(f, f, .14, .2, 'triangle', i * .07)); Q.n++; Q.wait = say(Q.n > 2 ? 'b_end' : any(['b_good', 'b_next'])); } else { beep(110, 60, .5, .5, 'sawtooth'); Q.dark = 9; Q.wait = say('b_wrong'); }
 }
 for (const [i, b] of [...$('quizA').children].entries()) b.onclick = () => answer(i);
 function quiz(dt) {
-  const pre = Q.name === 'pen' ? 1.3 + Q.pens * .42 : 1; Q.t += dt; Q.dark -= dt;
+  const lead = Q.n ? 1 : 1.3, pre = lead + (Q.name === 'pen' ? .3 + Q.pens * .42 : 0);   // 첫 질문은 '앉게'가 끝난 뒤에
+  Q.t += dt; Q.dark -= dt;
   if (!Q.open) {   // 묻기 전: 볼펜 소리를 센다
-    if (Q.name === 'pen' && Q.clicks < Q.pens && Q.t > 1 + Q.clicks * .42) { Q.clicks++; sfx('pen', 1.4); $('quizQ').textContent = '딸깍'; $('quizQ').animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], 160); }
+    if (Q.name === 'pen' && Q.clicks < Q.pens && Q.t > lead + Q.clicks * .42) { Q.clicks++; sfx('pen', 1.4); $('quizQ').textContent = '딸깍'; $('quizQ').animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], 160); }
     if (Q.t > pre) { Q.open = true; Q.done = false; Q.t = 0; Q.beat = 1; say('b_' + Q.name); $('quizQ').textContent = Q.q; $('quizA').hidden = $('quizT').hidden = false; }
   } else if (Q.done) { if (Q.t > Q.wait) { if (!Q.ok) { room.userData.stare(1); return die(boss); } if (Q.n > 2) return adjourn(); Q.open = Q.done = false; ask(); }
   } else {

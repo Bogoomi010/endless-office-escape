@@ -40,5 +40,10 @@ make lift   shot 1 "[0]$R,$(cut 73.6 79.6),afade=t=in:d=0.3,afade=t=out:st=3.5:d
 make thud   shot 1 "[0]$R,$(rate 0.5),lowpass=f=900,aecho=0.8:0.6:260|570:0.4|0.25,afade=t=out:st=2.4:d=1.4,$(cut 0 3.9)[o]" 439435 &
 make printer shot 1 "[0]$R,$(cut 1.4 8),afade=t=in:d=0.1,afade=t=out:st=5.2:d=1.3[o]" 383879 &
 make flick  shot 1 "[0]$R,$(cut 18.05 19.5),highpass=f=100,afade=t=in:d=0.02,afade=t=out:st=0.9:d=0.5[o]" 232446 &
+make laugh  shot 1 "[0]$R,$(cut 5.4 10.2),$(rate 0.74),highpass=f=90,lowpass=f=4200,asplit[a][b];[b]$(rate 0.5),volume=-7dB[c];[a][c]amix=2:duration=first:normalize=0,aecho=0.8:0.5:90|210:0.25|0.18,asoftclip,afade=t=in:d=0.05,afade=t=out:st=5:d=1.4[o]" 686444 &
+make laugh2 shot 1 "[0]$R,$(cut 0.1 5),$(rate 0.86),highpass=f=110,lowpass=f=4600,aecho=0.8:0.5:120|260:0.25|0.15,afade=t=out:st=4:d=1.6[o]" 325459 &
+make ring   shot 1 "[0]$R,$(cut 7.2 9.6),highpass=f=200,afade=t=out:st=1.7:d=0.7[o]" 456433 &
+make tick   shot 1 "[0]$R,$(cut 0 0.24),highpass=f=120,afade=t=out:st=0.1:d=0.14[o]" 154906 &
+make snow   loop 1 "[0]$R,$(cut 1 7),highpass=f=250,lowpass=f=6000,$(seam 5 0.8)" 478760 &
 wait
-[ "$(ls "$O"/*.mp3 | wc -l)" = 20 ] || { echo "일부 소리를 만들지 못했습니다"; exit 1; }
+[ "$(ls "$O"/*.mp3 | wc -l)" = 25 ] || { echo "일부 소리를 만들지 못했습니다"; exit 1; }

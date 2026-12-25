@@ -18,4 +18,4 @@ yarn build    # dist/ 에 배포용 파일 생성
 
 소리(`src/sounds`): [Freesound](https://freesound.org), CC0. 아래 녹음을 `tools/sounds.sh`로 가공. 주소는 `https://freesound.org/s/번호/`
 
-670070 Kinoton, 269721 seth-m, 232446 mmaruska, 830016 Moss___6, 815133 AlixTwix6, 718592 JoMungus, 841252 222abc, 369871 SpliceSound, 805634 giddster, 378249 CawawaC, 432248 jodybruchon, 450792 kyles, 554906 Nox_Sound, 841263 tonijsstrods, 439435 maxmaxmaxmaxmaxmaxmax, 383879 deleted_user_7146007
+670070 Kinoton, 269721 seth-m, 232446 mmaruska, 830016 Moss___6, 815133 AlixTwix6, 718592 JoMungus, 841252 222abc, 369871 SpliceSound, 805634 giddster, 378249 CawawaC, 432248 jodybruchon, 450792 kyles, 554906 Nox_Sound, 841263 tonijsstrods, 439435 maxmaxmaxmaxmaxmaxmax, 383879 deleted_user_7146007, 686444 dogwelder, 325459 insanity54, 456433 mycompasstv, 154906 unfa, 478760 f-r-a-g-i-l-e

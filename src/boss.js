@@ -58,8 +58,8 @@ export function makeBoss(kit) {
   const lay = (k, f, y, off, wob) => { const r = ring(y), low = ramp(1.78 - y, 0, .2), q = f * edge(y) + low * .07 * Math.sin(y * 44 + wob), o = off + low * .009 * Math.sin(y * 50 + wob * .6 + 1) + .02 * ramp(1.6 - y, 0, .05), s = Math.sin(q), c = Math.cos(q); return [k * s * (r[3] + o), y, r[2] + c * ((c < 0 ? r[4] : r[5]) + o)]; };
   for (const k of [-1, 1]) {
     put(dark, grid(70, 40, (a, b) => { const y = 1.868 - b * (.268 + .016 * Math.sin(a * 23)); return [...lay(k, a, y, -.004 + .004 * Math.abs(Math.sin(a * 34 + y * 7)) * ramp(1.868 - y, 0, .05), a * 5), a * 2, y]; }), hang);
-    for (let i = 0; i < 300; i++) {
-      const f = Math.random() ** .75, top = 1.866 - Math.random() * (i % 3 ? .012 : .1), tip = 1.548 + Math.random() * .07, off = Math.random() * .013, w = .014 + Math.random() * .022, wob = f * 5 + Math.random() * 1.4, m = Math.random() < .1 + .38 * f ** 3 ? grey : dark, u = Math.random();
+    for (let i = 0; i < 380; i++) {
+      const f = i < 300 ? Math.random() ** .75 : Math.random() * .4 - .06, top = 1.866 - Math.random() * (i % 3 ? .012 : .1), tip = 1.548 + Math.random() * .07, off = Math.random() * .013, w = .014 + Math.random() * .022, wob = f * 5 + Math.random() * 1.4, m = Math.random() < .1 + .38 * f ** 3 ? grey : dark, u = Math.random();
       put(m, grid(1, 17, (a, b) => { const y = top + (tip - top) * b; return [...lay(k, Math.min(1.02, f + (a - .5) * w * Math.min(1, b * 6 + .2, (1 - b) * 4 + .04)), y, off * Math.min(1, b * 5) + .002 * Math.sin(a * PI), wob), u + a * .12, b]; }), hang);
     }
   }

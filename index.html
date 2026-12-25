@@ -5,7 +5,7 @@
 <title>무한야근 대탈출</title>
 <meta name="claude:search" content="백룸 분위기의 3D 탈출 게임. 종이 가면을 쓴 캐릭터를 움직여 끝없이 이어지는 사무실에서 키카드를 모으고 야근령을 피해 비상계단으로 내려간다. 어둠 속 손전등, 책상 밑 숨기, 꺼져 가는 형광등, 청사진 지도가 나오는 1인칭 공포 코미디 미로 게임.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--paper:#f3e6a2;--ink:#1d1a0c;--red:#ff5a36;--lamp:#ffc861;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;min-width:0}
@@ -99,6 +99,18 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
 .row :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 #optB{position:sticky;bottom:0;margin-top:16px;padding:12px 0 8px;background:#1d1a0c}
 #optB button{margin-bottom:4px}
+/* 인수인계서: 전임자가 남긴 서류에 손글씨와 클립으로 붙인 사진 */
+#memo{width:min(780px,95vw);max-height:96vh;padding:clamp(14px,3vw,30px) clamp(16px,4vw,38px) 12px;border:0;border-radius:2px;color:#26241d;background:repeating-linear-gradient(#0000 0 35px,#4a6a8a1f 35px 36px),url(./src/memo/coffee.webp) right -70px top -64px/330px no-repeat,#e4dcc0;box-shadow:0 0 0 1px #0006,6px 8px 0 -2px #bdb494,0 24px 80px #000;overflow:auto;user-select:none}
+#memo::backdrop{background:#050403d9}
+#memo header{display:flex;justify-content:space-between;align-items:end;padding-bottom:6px;border-bottom:3px double #26241d;font-size:13px}#memo header b{font:400 22px/1 "Black Han Sans","Malgun Gothic",sans-serif;letter-spacing:.12em}
+#memo section{display:grid;grid-template-columns:minmax(120px,210px) 1fr;gap:clamp(16px,4vw,34px);align-items:start;min-height:min(360px,56vh);padding:20px 0 8px}
+#memo img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;padding:7px 7px 26px;background:#f4f1e6;box-shadow:0 3px 10px #0007;transform:rotate(-2.5deg)}#memo section:nth-of-type(even) img{transform:rotate(2deg)}
+#memo h2{margin:0 0 4px;font-size:clamp(26px,4.4vw,38px)}
+#memo :is(p,li){font:400 clamp(21px,2.9vw,26px)/1.28 "Nanum Pen Script","Malgun Gothic",cursive;word-break:keep-all}#memo p{margin:0 0 6px;color:#5a1710}#memo ul{margin:0;padding:0 0 0 18px}#memo li{margin-bottom:5px}
+#memo mark{color:inherit;background:linear-gradient(#0000 45%,#ffd84aa8 45% 92%,#0000 92%)}
+#memo footer{position:sticky;bottom:-12px;padding-bottom:12px;margin-bottom:-12px;background:#e4dcc0;display:flex;align-items:center;gap:8px;padding-top:6px}#memo footer output{margin-right:auto;font-size:14px}#memo footer button{margin:0;background:#26241d;color:#f3e6a2}#memo footer .sub{background:none;color:#26241d;box-shadow:inset 0 0 0 1px #26241d88}
+@media(max-width:560px) and (orientation:portrait){#memo section{grid-template-columns:1fr;gap:12px;min-height:0}#memo img{width:min(46vw,190px);margin:auto}}
+@media(max-height:480px){#memo{padding-top:10px}#memo section{grid-template-columns:130px 1fr;padding:10px 0 4px;min-height:0}#memo :is(p,li){font-size:19px;line-height:1.18}#memo h2{font-size:24px}#memo img{padding-bottom:16px}#memo footer button{min-height:42px}}
 </style>
 </head>
 <body>
@@ -129,13 +141,25 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
   <h1 id="ttl">무한야근 대탈출</h1>
   <p id="msg"></p>
   <progress id="load" max="1" value="0.02" aria-label="불러오는 중"></progress>
-  <div id="menu"><button id="go" disabled>…</button><button id="fresh" hidden>처음부터</button><button id="bOpts">설정</button></div>
+  <div id="menu"><button id="go" disabled>…</button><button id="fresh" hidden>처음부터</button><button id="bMemo">인수인계서</button><button id="bOpts">설정</button></div>
   <small>모두 허구입니다.</small>
 </div></div>
 <dialog id="opts" aria-labelledby="optT">
   <h2 id="optT">설정</h2>
   <div id="rows"></div>
   <div id="optB"><button id="oFull" class="sub">전체 화면</button><button id="oReset" class="sub">기본값</button><button id="oClose">닫기</button></div>
+</dialog>
+<dialog id="memo" aria-label="인수인계서">
+  <header><b>업무 인수인계서</b><span>받는 사람: 후임</span></header>
+  <section><img src="./src/memo/card.webp" alt="복도에 떠 있는 파란 키카드"><div><h2>퇴근하는 법</h2><p>이걸 읽고 계시면 저는 퇴근했거나, 못 했거나 둘 중 하나입니다.</p><ul>
+    <li><mark>키카드를 전부 모으면</mark> 비상계단이 열립니다.</li><li>비상계단은 지도의 초록색 칸입니다.</li><li>다섯 층만 내려가면 퇴근이에요. 말은 쉽죠.</li></ul></div></section>
+  <section hidden><img src="./src/memo/ghost.webp" alt="머리를 꺾고 웃으며 걸어오는 야근령"><div><h2>야근령</h2><p>웃으면서 다가오는 분입니다. 인사하지 마세요.</p><ul>
+    <li>손전등 불빛을 멀리서도 알아봅니다. <mark>들키면 모퉁이를 돌아 숨으세요.</mark> 캐비닛이나 책상 밑이요.</li><li>캐비닛에 20초 넘게 있으면 숨소리가 샙니다.</li><li>코앞까지 오면 얼굴에 <mark>섬광<span class="keys">(<b data-k="burst"></b>)</span></mark>. 몇 초는 법니다.</li><li>사내 전화를 울려 두면 그쪽으로 갑니다.</li></ul></div></section>
+  <section hidden><img src="./src/memo/boss.webp" alt="뒷짐을 지고 서 있는 연구소장령"><div><h2>연구소장령</h2><p>구석에 등 돌리고 서 계신 분입니다. 말 걸지 마세요.</p><ul>
+    <li><mark>안 볼 때만 움직입니다.</mark> 눈을 떼지 말고 뒷걸음질 치세요.</li><li>섬광을 쏘면 한동안 자리를 비우십니다.</li><li>붙잡히면 회의입니다. <mark>질문 세 개</mark>를 다 맞히면 보내 줍니다. 시계, 화이트보드, 직원 수를 봐 두세요.</li><li>틀린 분은 그 뒤로 못 봤습니다.</li></ul></div></section>
+  <section hidden><img src="./src/memo/wall.webp" alt="누렇게 바랜 벽"><div><h2>이 건물</h2><p>회사처럼 생겼지만, 누가 기억만으로 다시 지은 것 같습니다.</p><ul>
+    <li><mark>등 돌린 사이 길이 바뀝니다.</mark> 지도가 지워지면 그 근처예요.</li><li>누렇게 바랜 벽은 <mark>달려들면 통과합니다.</mark> 쫓길 때 쓰세요.</li><li>그 너머에서는, 앞으로만 가지 마세요.</li><li>야근 책상에 누가 앉아 있거든 얼굴은 보지 마세요. 아마 저일 겁니다.</li></ul></div></section>
+  <footer><output></output><button id="mSkip" class="sub">건너뛰기</button><button id="mNext" autofocus>다음</button></footer>
 </dialog>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
 <script type="module" src="./src/main.js"></script>

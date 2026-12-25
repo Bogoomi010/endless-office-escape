@@ -571,13 +571,16 @@ function build(n) {
   Object.assign(P, { x: SPAWN[0] * C, z: SPAWN[1] * C, yaw: Math.PI, pitch: -.04, ty: Math.PI, tp: 0, vx: 0, vz: 0, spd: 0, eye: 1.85, camD: 0, stam: 1, rest: 0, buzz: 0, fear: 0, phase: 0, noise: 0,
     running: false, tired: false, duck: false, crouch: false, hidden: false, locker: null, inside: 0, sprint: false, light: true, batt: 1, glare: 1, cold: 0, squat: 0, burstAt: -9, out: 0, blackout: 45 + rnd(40), told: -9, hot: false });
   world.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = !o.material.isMeshBasicMaterial && !o.material.transparent && !o.userData.flat; } });
-  hero.rotation.y = Math.PI; now = 0; Object.assign(boss, { wake: 6, meets: 0, held: false, stage: 0, tilt: 0, stretch: 0, next: null, click: 0, wait: 0 }); boss.m.visible = false;
+  hero.rotation.y = Math.PI; now = 0; spoke = -9; Object.assign(boss, { wake: 6, meets: 0, held: false, stage: 0, tilt: 0, stretch: 0, next: null, click: 0, wait: 0 }); boss.m.visible = false;
 }
 
 /* ───────── 소리 ─────────
    Freesound CC0 녹음을 tools/sounds.sh로 가공한 파일. 소리를 못 받아도 게임은 그대로 진행된다 */
 const LOOPS = { room: 'amb', hum: 'amb', bed: 'amb', tense: 'amb', chase: 'amb', breath: 'master' }, SHOTS = ['rasp', 'chair', 'scream', 'sting', 'chime', 'suck', 'crack', 'pen', 'shut', 'open', 'lift', 'thud', 'printer', 'flick', 'laugh', 'laugh2', 'ring', 'tick', 'snow'];
-const raw = Object.fromEntries([...Object.keys(LOOPS), ...SHOTS].map(n => [n, fetch(new URL(`./sounds/${n}.mp3`, import.meta.url).href).then(r => r.arrayBuffer()).catch(() => null)])), snd = {}, layer = {};
+// 대사(src/voices)와 자막. b_는 연구소장령, g_는 야근령
+const LINES = { b_sit: '앉게.', b_staff: '', b_clock: '', b_board: '', b_last: '', b_pen: '', b_floor: '', b_cards: '', b_shirt: '', b_home: '', b_echo: '', b_good: '음, 좋네.', b_next: '그럼, 다음 질문.', b_wrong: '틀렸네. 자네, 야근이네.', b_late: '시간 다 됐네.', b_end: '회의 끝났네. 가서 일하게.',
+  g_where: '어디 가…?', g_notyet: '아직, 퇴근 시간 아니야…', g_here: '여기 있지?', g_found: '찾았다', g_together: '우리, 같이 야근하자…', g_who: '거기… 누구야?', g_light: '불 좀 꺼 줘…', g_come: '이리 와…' };
+const fetched = url => fetch(url.href).then(r => r.arrayBuffer()).catch(() => null), raw = Object.fromEntries([...[...Object.keys(LOOPS), ...SHOTS].map(n => [n, fetched(new URL(`./sounds/${n}.mp3`, import.meta.url))]), ...Object.keys(LINES).map(n => [n, fetched(new URL(`./voices/${n}.mp3`, import.meta.url))])]), snd = {}, layer = {};
 let ac, master, muff, amb, mon, hush, muted = false;
 const volume = () => { if (!master) return; master.gain.value = muted ? 0 : .5 * opt.vol; amb.gain.value = opt.amb; mon.gain.value = opt.mon; };
 function audio() {
@@ -597,6 +600,16 @@ const tv = {};   // 가장 가까운 텔레비전의 지직거림
 function sfx(name, vol, out = master, rate = 1) {
   if (!snd[name]) return;
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = snd[name]; s.playbackRate.value = rate * (.94 + Math.random() * .12); g.gain.value = vol; s.connect(g).connect(out); s.start();
+}
+// 연구소장령의 말. 새 말이 앞의 말을 끊는다. 걸리는 시간(초)을 돌려준다
+let talk; function say(name) {
+  hushUp(); if (LINES[name]) $('quizQ').textContent = LINES[name]; if (!ac || !snd[name]) return 1;
+  talk = ac.createBufferSource(); const g = ac.createGain(); g.gain.value = 1.5; talk.buffer = snd[name]; talk.connect(g).connect(master); talk.start(); return talk.buffer.duration;
+}
+const hushUp = () => { try { talk?.stop(); } catch {} talk = null; };
+// 야근령의 말은 있는 방향에서 들리고 자막이 뜬다
+let spoke = -9; function speak(g, name) {
+  if (now - spoke < 4 && now >= spoke) return; spoke = now; g.laugh = now + 1.6; toast(`“${LINES[name]}”`, 2200); if (g.pan) { g.pan.setPosition(g.m.position.x, 2, g.m.position.z); sfx(name, 2.4 + (g.dist || 0) / 4, g.pan); }
 }
 // 계속 도는 소리. 파일 양 끝 0.05초는 압축으로 뭉개져 빼고 돌린다
 function loopOf(name, out) {
@@ -631,7 +644,10 @@ function voice(g) {
   if (!ac) return;
   const p = g.m.position;
   g.pan ??= speaker(p.x, 2, p.z); if (!g.rasp && snd.rasp) g.rasp = loopOf('rasp', g.pan);
-  if (g.mode === 'stalk' && now > g.giggle) { const n = Math.random() < .55 ? 'laugh' : 'laugh2'; g.laugh = now + 4; g.giggle = now + 7 + Math.random() * 3; g.pan.setPosition(p.x, 2, p.z); sfx(n, 2 + (g.dist || 0) / 5, g.pan); }   // 멀어도 들리게
+  if (g.mode === 'stalk' && now > g.giggle) {   // 웃음과 속삭임을 번갈아 낸다
+    if (g.told = !g.told) { g.laugh = now + 4; g.giggle = now + 6.5; g.pan.setPosition(p.x, 2, p.z); sfx(Math.random() < .55 ? 'laugh' : 'laugh2', 2 + (g.dist || 0) / 5, g.pan); }
+    else { g.giggle = now + 3 + Math.random() * 2; speak(g, any(['g_where', 'g_notyet', 'g_together', 'g_come', P.light ? 'g_light' : 'g_come'])); }
+  }   // 멀어도 들리게
   const calmNow = g.mode !== 'chase', on = Math.sin(now * .9 + g.m.id) > (calmNow ? .1 : -.6);   // 막힌 숨이 끊겼다 이어진다
   fade(g.rasp, on ? calmNow ? 1.6 : 2.4 : .15, .15); g.rasp?.s.playbackRate.setTargetAtTime(calmNow ? .85 : 1.3, ac.currentTime, .2);
   g.pan.setPosition(p.x, 2, p.z);
@@ -940,7 +956,7 @@ function moveGhost(g, dt) {
   const p = g.m.position, dist = Math.hypot(P.x - p.x, P.z - p.z), here = side(P), was = g.mode;
   const stunned = now < g.stun, canSee = !stunned && ghostSees(g, dist);
   if (canSee) {
-    if (now - g.seenAt > 5) { g.notice = now; g.wait = dist > 9 ? 1.5 : .45; g.giggle = now + 1; sfx('sting', .7); beep(52, 40, .9, .5); if (!P.taught) { P.taught = true; if (!touch) toast(keyName(opt.keys.burst) + ' 섬광'); } }
+    if (now - g.seenAt > 5) { g.notice = now; g.wait = dist > 9 ? 1.5 : .45; g.giggle = now + 1; g.told = false; if (was === 'search') { voice(g); speak(g, 'g_found'); } sfx('sting', .7); beep(52, 40, .9, .5); if (!P.taught) { P.taught = true; if (!touch) toast(keyName(opt.keys.burst) + ' 섬광'); } }
     g.seenAt = now;
   }
   if (dist < P.noise) g.heardAt = now;
@@ -948,7 +964,7 @@ function moveGhost(g, dt) {
   if (stunned) g.sure = false; else if (canSee || g.heardAt === now) g.sure = true; else if (!P.hidden && now - g.seenAt > 1) g.sure = false;
   if (!stunned && (canSee || g.heardAt === now || (g.sure && now - g.seenAt < 1))) { g.last = here; g.tracedAt = now; }
   // 불빛을 보면 멈춰 서서 그쪽을 본 뒤 확인하러 온다
-  if (!canSee && !stunned && (was === 'wander' || was === 'search') && now - g.beam > 5 && (g.peep = (g.peep || 0) - dt) < 0) { g.peep = .2; if (beamOn(g, dist)) { g.beam = now; g.doubt = now + 1.7; g.last = here; g.tracedAt = now + 3; g.next = null; voice(g); sfx('crack', 3, g.pan); } }
+  if (!canSee && !stunned && (was === 'wander' || was === 'search') && now - g.beam > 5 && (g.peep = (g.peep || 0) - dt) < 0) { g.peep = .2; if (beamOn(g, dist)) { g.beam = now; g.doubt = now + 1.7; g.last = here; g.tracedAt = now + 3; g.next = null; voice(g); sfx('crack', 3, g.pan); speak(g, 'g_who'); } }
   g.dist = dist; g.mode = decideGhost({ stunned, staring: (now - g.notice < g.wait || now < g.doubt) && dist > 3, canSee, dist, rushing: was === 'chase', sinceSeen: now - g.seenAt, sinceTrace: now - g.tracedAt });
   if (g.mode === 'wander') g.sure = false;
   if (g.mode === 'search' && !g.last) g.mode = 'wander';
@@ -962,7 +978,7 @@ function moveGhost(g, dt) {
       if (g.mode === 'wander') { if (!g.goal || was !== 'wander' || same(g.goal, own)) g.goal = patrol(g, here); }
       else g.goal = null;
       if (g.mode === 'search' && same(g.last, own)) {   // 흔적이 끊긴 곳 주변을 뒤진다. 가까운 캐비닛은 문틈으로 들여다본다
-        if (g.peek && same(own, [g.peek.x - g.peek.dx, g.peek.y - g.peek.dy])) { g.pause = now + 1.6; g.look = g.peek; g.peek = null; voice(g); sfx('crack', 2.4, g.pan); }
+        if (g.peek && same(own, [g.peek.x - g.peek.dx, g.peek.y - g.peek.dy])) { g.pause = now + 2.2; g.look = g.peek; g.peek = null; voice(g); sfx('crack', 2.4, g.pan); speak(g, 'g_here'); }
         else { const l = Math.random() < .45 && lockers.find(l => l !== g.look && Math.abs(l.x - own[0]) + Math.abs(l.y - own[1]) < 7); g.peek = l || null; g.last = l ? [l.x - l.dx, l.y - l.dy] : nearCell(...own, 4) || g.last; }
       }
       g.next = panes[idx(cellOf(p.x), cellOf(p.z))] ? own : nextCell(own, g.mode === 'wander' ? g.goal : g.last || here);
@@ -982,7 +998,7 @@ function moveGhost(g, dt) {
   if (dist < 1.15 && g.mode !== 'stun' && !(P.hidden && !g.sure) && clear(p, P, dist)) die(g);
   return dist;
 }
-function die(by) { state = 'dead'; caughtBy = by; deadT = 0; $('toast').style.opacity = 0; $('hud').hidden = $('quiz').hidden = true; for (const n in layer) fade(layer[n], 0, .02); beep(38, 30, .3, .5); }
+function die(by) { state = 'dead'; caughtBy = by; deadT = 0; hushUp(); $('toast').style.opacity = 0; $('hud').hidden = $('quiz').hidden = true; for (const n in layer) fade(layer[n], 0, .02); beep(38, 30, .3, .5); }
 /* 붙잡힌 순간: 0.16초 암전과 정적 → 얼굴이 화면을 덮치며 크게 흔들림 → 0.85초에 한 번 더 달려듦 → 어둠 속 웃음소리.
    연구소장령은 열린 얼굴 속 복도에서 다른 얼굴이 튀어나온다. 번쩍임은 한 번뿐이고, 움직임 줄이기 설정이면 흔들지 않는다 */
 function scare(dt) {
@@ -1102,7 +1118,7 @@ document.fonts?.load('40px "Black Han Sans"', '지금 앉아 있는 직원은 �
 function convene() {
   $('hud').hidden = true;
   state = 'quiz'; world.visible = false; room.visible = true; boss.meets++; Q = { n: 0, left: mixed(['staff', 'clock', any(['board', 'last']), 'pen', any(['floor', 'cards']), any(['shirt', 'home'])]), look: [0, 0] };
-  document.exitPointerLock?.(); keys.clear(); stick = look = null; drawStick(); gazeAt = [0, 0]; sfx('shut', .8); ask();
+  document.exitPointerLock?.(); keys.clear(); stick = look = null; drawStick(); gazeAt = [0, 0]; sfx('shut', .8); ask(); say('b_sit');
 }
 function ask() {
   const name = Q.n && Math.random() < .3 ? 'echo' : Q.left.pop(); Object.assign(Q, { name, staff: 3 + rnd(5), hours: 1 + rnd(12), lines: mixed(AGENDA).slice(0, 3), pens: 3 + rnd(4), clicks: 0, t: 0, open: false, dark: .3, limit: Math.max(5, 11 - Q.n - boss.meets * 1.2) });
@@ -1111,18 +1127,18 @@ function ask() {
 }
 function answer(i) {
   if (state !== 'quiz' || !Q.open || Q.done) return; const b = $('quizA').children[i], ok = Q.all[i] === Q.a; b.className = ok ? 'yes' : 'no'; Q.done = true; Q.t = 0; Q.ok = ok;
-  if (ok) { [520, 780].forEach((f, i) => beep(f, f, .14, .2, 'triangle', i * .07)); Q.n++; } else { beep(110, 60, .5, .5, 'sawtooth'); Q.dark = 9; }
+  if (ok) { [520, 780].forEach((f, i) => beep(f, f, .14, .2, 'triangle', i * .07)); Q.n++; Q.wait = say(Q.n > 2 ? 'b_end' : any(['b_good', 'b_next'])); } else { beep(110, 60, .5, .5, 'sawtooth'); Q.dark = 9; Q.wait = say('b_wrong') * .9; }
 }
 for (const [i, b] of [...$('quizA').children].entries()) b.onclick = () => answer(i);
 function quiz(dt) {
-  const pre = Q.name === 'pen' ? .9 + Q.pens * .42 : .9; Q.t += dt; Q.dark -= dt;
+  const pre = Q.name === 'pen' ? 1.3 + Q.pens * .42 : 1; Q.t += dt; Q.dark -= dt;
   if (!Q.open) {   // 묻기 전: 볼펜 소리를 센다
-    if (Q.name === 'pen' && Q.clicks < Q.pens && Q.t > .6 + Q.clicks * .42) { Q.clicks++; sfx('pen', 1.4); $('quizQ').textContent = '딸깍'; $('quizQ').animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], 160); }
-    if (Q.t > pre) { Q.open = true; Q.done = false; Q.t = 0; Q.beat = 0; $('quizQ').textContent = Q.q; $('quizA').hidden = $('quizT').hidden = false; }
-  } else if (Q.done) { if (Q.t > (Q.ok ? .7 : .55)) { if (!Q.ok) { room.userData.stare(1); return die(boss); } if (Q.n > 2) return adjourn(); Q.open = Q.done = false; ask(); }
+    if (Q.name === 'pen' && Q.clicks < Q.pens && Q.t > 1 + Q.clicks * .42) { Q.clicks++; sfx('pen', 1.4); $('quizQ').textContent = '딸깍'; $('quizQ').animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], 160); }
+    if (Q.t > pre) { Q.open = true; Q.done = false; Q.t = 0; Q.beat = 1; say('b_' + Q.name); $('quizQ').textContent = Q.q; $('quizA').hidden = $('quizT').hidden = false; }
+  } else if (Q.done) { if (Q.t > Q.wait) { if (!Q.ok) { room.userData.stare(1); return die(boss); } if (Q.n > 2) return adjourn(); Q.open = Q.done = false; ask(); }
   } else {
     if ((Q.beat -= dt) < 0) { const last = Q.limit - Q.t; Q.beat = last < 3 ? .34 : last < 6 ? .6 : 1; sfx('tick', 1.2); if (last < 3) beep(60, 40, .14, .5); }
-    if (Q.t > Q.limit) { Q.done = true; Q.ok = false; Q.t = 0; Q.dark = 9; }
+    if (Q.t > Q.limit) { Q.done = true; Q.ok = false; Q.t = 0; Q.dark = 9; Q.wait = say('b_late'); }
   }
   // 등이 깜빡일 때마다 한 걸음씩 가까워진다
   const k = !Q.open ? 0 : Q.done ? (Q.ok ? 0 : 1) : Math.floor(Q.t / Q.limit * 7) / 7; if (k > 0 && k !== Q.k && !Q.done) { Q.dark = .13; sfx('flick', .35); } Q.k = k;

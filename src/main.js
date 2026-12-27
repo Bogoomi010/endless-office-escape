@@ -256,6 +256,7 @@ scene.add(hemi, lamp, torch, torch.target);
 { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose(); }   // 금속과 유리에 비칠 주변광
 // ponytail: 가까운 형광등 5개만 진짜 빛을 낸다(벽 그림자 없음). 빛샘이 거슬리면 라이트맵으로 교체
 const pool = Array.from({ length: 5 }, () => new THREE.PointLight(0xfff0c8, 0, 12, 1.6)); scene.add(...pool);
+const guide = new THREE.PointLight(0xffffff, 0, 14, 1.4); scene.add(guide);   // 가장 가까운 비상계단의 불빛
 function tex(w, h, draw, rx = 1, ry = 1) {
   const c = document.createElement('canvas'), k = lite && w >= 1024 && h >= 1024 ? .5 : 1; c.width = w * k; c.height = h * k;
   const q = c.getContext('2d', { willReadFrequently: true }), to = q.setTransform; q.setTransform = (...m) => to.apply(q, m.map(v => v * k)); q.scale(k, k); draw(q, w, h);   // CPU로 그린다. GPU 캔버스는 blur 한 번마다 캔버스 크기의 버퍼를 만들어 수 GB를 쓴다
@@ -553,6 +554,16 @@ function build(n) {
   const s1 = sign('점검 중', '#8f8b7c', '#7c2018', .42, .2); s1.position.set(14 * C, 1.55, S); s1.rotation.z = -.03; world.add(s1);
   const s2 = sign(L.plan ? L.name : '북관 ' + L.name, '#23282b', '#c9c6ba', 1.5, .36); s2.position.set(14 * C, 2.35, S); world.add(s2); world.userData.signs.push({ x: 14 * C, z: S, to: L.name + ' 아래 ' + L.name, on: [s2], w: 1.5, h: .36 });
   exits = L.exits || EXITS;
+  // 비상계단 표시: 복도에서 옆으로도 보이는 유도등과 빛나는 문틀. 잠겼을 때는 붉고, 키카드를 다 모으면 초록으로 맥동한다(beckon)
+  { const edge = new THREE.MeshBasicMaterial({ fog: false }), aura = new THREE.SpriteMaterial({ map: spark, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), spill = new THREE.MeshBasicMaterial({ map: spark, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    world.userData.beacon = { edge, aura, spill, halos: exits.map(([x, y, side]) => {
+      const g = new THREE.Group(), z = -C / 2; g.position.set(x * C, 0, y * C); g.rotation.y = side < 0 ? 0 : Math.PI; world.add(g);
+      for (const k of [-1, 1]) box(g, .05, 2.27, .06, edge, k * .63, 1.135, z + .05); box(g, 1.31, .05, .06, edge, 0, 2.27, z + .05);
+      box(g, .05, .44, 1.1, mat(0x24282a, null, .5), 1.1, 2.72, z + .75); box(g, .03, .38, .03, mat(0x24282a, null, .5), 1.1, 3.12, z + .75);
+      for (const k of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.02, .38), props.exitSign); p.position.set(1.1 + k * .027, 2.72, z + .75); p.rotation.y = k * Math.PI / 2; g.add(p); }
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6), spill); floor.rotation.x = -Math.PI / 2; floor.position.set(0, .04, z + 1.2); g.add(floor);
+      const halo = new THREE.Sprite(aura); halo.position.set(0, 2.3, z + .8); g.add(halo); return halo;
+    }) }; }
   if (L.plan) {
     for (const [text, x, z, w] of SIGNS11) { const on = []; world.userData.signs.push({ x: x * C, z: z * C, to: WRONG[text.replace(/ \d$/, '')], on, w: w * .72, h: .26 }); for (const f of [1, -1]) { const o = sign(text, '#23282b', '#c9c6ba', w * .72, .26); o.position.set(x * C, 2.8, z * C + f * .03); if (f < 0) o.rotation.y = Math.PI; world.add(o); on.push(o); } }
   }
@@ -659,11 +670,11 @@ function voice(g) {
   fade(g.rasp, on ? calmNow ? 1.6 : 2.4 : .15, .15); g.rasp?.s.playbackRate.setTargetAtTime(calmNow ? .85 : 1.3, ac.currentTime, .2);
   g.pan.setPosition(p.x, 2, p.z);
 }
-function beep(f0, f1, dur, vol, type = 'sine', wait = 0) {
+function beep(f0, f1, dur, vol, type = 'sine', wait = 0, out = master) {
   if (!ac) return;
   const t = ac.currentTime + wait, o = ac.createOscillator(), g = ac.createGain(); o.type = type;
   o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(master); o.start(t); o.stop(t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur);
 }
 
 /* ───────── 진행 상태와 저장 ───────── */
@@ -690,7 +701,7 @@ function applyOpts() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75) * opt.res); renderer.toneMappingExposure = 1.7 * opt.bright;
   torch.castShadow = opt.shadow > 0;
   if (opt.shadow && torch.shadow.mapSize.x !== opt.shadow) { torch.shadow.mapSize.set(opt.shadow, opt.shadow); torch.shadow.map?.dispose(); torch.shadow.map = null; }
-  pool.forEach((l, i) => l.visible = i < opt.lights);
+  pool.forEach((l, i) => l.visible = i < opt.lights); guide.visible = opt.lights > 0;
   $('grain').hidden = !opt.grain; $('fps').hidden = !opt.fps; $('tips').hidden = !opt.tips; $('map').hidden = !opt.minimap && !$('map').classList.contains('big');
   for (const e of document.querySelectorAll('[data-k]')) e.textContent = keyName(opt.keys[e.dataset.k]);
 }
@@ -754,7 +765,7 @@ const turn = (dx, dy, k) => { k *= opt.sens; P.yaw -= dx * k; P.pitch = Math.max
 const phoneNear = () => phones.find(o => now > o.ready && Math.hypot(o.x * C - P.x, o.y * C - P.z) < 1.9);
 const lockerNear = () => lockers.find(l => Math.hypot(l.px - P.x, l.pz - P.z) < 1.8);
 function use() {   // 캐비닛에 들어가거나 나온다
-  const l = P.locker || lockerNear(), o = !l && phoneNear(); if (o) { o.at = now + 2.5; o.till = now + 14; o.ready = now + 75; beep(1200, 1200, .05, .15, 'square'); toast('곧 울린다'); }   // 걸어 두고 자리를 뜬다
+  const l = P.locker || lockerNear(), o = !l && phoneNear(); if (o) { o.at = now + 2.5; o.till = now + 14; o.ready = now + 75; beep(1200, 1200, .05, .15, 'square'); toast('곧 울린다. 튀자'); }   // 걸어 두고 자리를 뜬다
   if (!l) return;
   sfx(P.locker ? 'open' : 'shut', .5);
   P.vx = P.vz = P.spd = P.inside = 0; P.duck = P.crouch = false;
@@ -1126,7 +1137,7 @@ function moveBoss(dt) {
       b.held = b.seen = true;
       if (!b.lurk) { b.stage = dist < 4.5 ? 2 : Math.random() < .35 ? 1 : 3; b.tilt = (Math.random() < .5 ? -1 : 1) * (.05 + Math.random() * (b.stage === 3 ? .2 : .5)); b.m.rotation.y = b.stage === 1 ? at + Math.PI : at; }
       if (dist < 9) { beep(58, 41, 1.4, .5); sfx('chime', .45); }
-      if (!P.met && dist < 20) { P.met = true; toast('눈을 떼지 마세요'); }
+      if (!P.met && dist < 20) { P.met = true; toast('눈 떼지 마'); }
     }
     b.stretch = Math.min(1, b.stretch + dt * (b.stage === 2 ? .12 : .06)); b.wait = .35;   // 보고 있어도 목만은 아주 천천히 늘어난다
   } else {
@@ -1206,7 +1217,7 @@ function quiz(dt) {
 // 모두 맞혔다: 낯선 자리에서 깨어나고, 가장 가까운 키카드가 지도에 뜬다
 function adjourn() {
   const c = items.filter(o => o.kind === 'card' && !o.taken).sort((a, b) => Math.hypot(a.x * C - P.x, a.y * C - P.z) - Math.hypot(b.x * C - P.x, b.y * C - P.z))[0]; if (c) c.known = true;
-  P.batt = 1; surface(); play(); title('회의 끝', c ? '키카드 위치가 지도에 표시됨' : '건전지 충전'); if (document.hidden) pause();
+  P.batt = 1; surface(); play(); title('회의 끝', c ? '키카드 위치, 지도에 공유됨' : '건전지 충전'); if (document.hidden) pause();
 }
 // 야근령에게서 먼 낯선 자리로 나온다
 function surface() {
@@ -1238,12 +1249,12 @@ function drift(dt) {
     P.drift = 20 - lv * 2 + rnd(8); const o = world.userData.signs.find(o => o.to && behind(o.x, o.z, 2));
     if (o) { for (const m of o.on) { const n = sign(o.to, '#23282b', '#c9c6ba', o.w, o.h); m.material.map.dispose(); m.material.dispose(); n.geometry.dispose(); m.material = n.material; } o.to = null; }
     const moved = shift(i => { const x = i % W * C, z = Math.floor(i / W) * C; return behind(x, z) && [...ghosts, boss].every(g => Math.hypot(g.m.position.x - x, g.m.position.z - z) > 8); });
-    if (moved) { if (ac) sfx('thud', 1.6, speaker(moved[1] % W * C, 1, Math.floor(moved[1] / W) * C, mon, 5), .55); if (!load('drift')) { save('drift', 1); toast('등 뒤의 길이 바뀌었다', 4000); } }
+    if (moved) { if (ac) sfx('thud', 1.6, speaker(moved[1] % W * C, 1, Math.floor(moved[1] / W) * C, mon, 5), .55); if (!load('drift')) { save('drift', 1); toast('뒤쪽 맵 바뀌었네', 4000); } }
   }
   world.userData.stain.opacity = calm ? .75 : .7 + .2 * Math.sin(now * 2.1) * Math.sin(now * 13);
   for (const o of world.userData.soft) {
     const a = P.x - o.x, b = P.z - o.z; if (Math.abs(a * o.a + b * o.b) > R + .25 || Math.abs(a * o.b + b * o.a) > .8) continue;
-    if (P.running) return slip(); if (now - P.told > 5) { P.told = now; toast('벽이 무르다. 달려들면 통과할 것 같다'); }
+    if (P.running) return slip(); if (now - P.told > 5) { P.told = now; toast('이 벽 콜리전 없네. 뛰면 뚫린다'); }
   }
 }
 /* 0층: 앞으로 가면 끝이 없다. 문은 늘 등 뒤에 있고, 돌아보아야 그 자리에 멈춘다 */
@@ -1259,7 +1270,7 @@ function zero(dt) {
   if (o.walked > 9 && (!door.visible || o.away === ahead)) { o.away = ahead; o.door = P.z - ahead * 6; door.visible = true; }   // 돌아서기 전까지는 계속 등 뒤를 따라온다
   door.position.z = o.door - z0; hero.position.set(P.x, 0, P.z);
   if (o.t > o.call) { o.call = o.t + 9; if (ac) sfx(any(['g_here', 'g_where', 'laugh2']), 2.2, speaker(P.x, 1.6, P.z - ahead * 5, mon, 4)); }
-  if (at(7)) toast('앞으로는 끝이 없다', 4000); if (at(20)) toast('돌아보면 문이 있다', 4000);
+  if (at(7)) toast('맵 끝이 안 나오네', 4000); if (at(20)) toast('아, 뒤에 문', 4000);
   if (door.visible && Math.abs(P.z - o.door) < .8) { door.visible = false; surface(); sfx('open', 1.2); if (!calm) $('scare').animate([{ opacity: 1 }, { opacity: 0 }], 700); title(L.name); }
 }
 function step(dt) {
@@ -1279,6 +1290,7 @@ function step(dt) {
     P.knock = 9 + Math.random() * 14; const n = ['thud', 'thud', 'chime', 'printer'][rnd(4)], a = Math.random() * 7, all = [...map.keys()].filter(i => map[i] === COPIER), i = all[rnd(all.length)], here = n === 'printer' && i !== undefined;
     if (ac) sfx(n, 1.1, speaker(here ? i % W * C : P.x + Math.cos(a) * 9, 1.2, here ? Math.floor(i / W) * C : P.z + Math.sin(a) * 9, amb, 5), n === 'chime' ? .8 : 1);
   }
+  if (ac && got >= L.cards && (P.call = (P.call ?? 0) - dt) < 0) { P.call = 2.4; const [x, y, side] = nearExit(), out = speaker(x * C, 2.4, (y + side * .4) * C, mon, 7); [880, 660].forEach((f, i) => beep(f, f, .5, .5, 'triangle', i * .22, out)); }
   if (P.out > 0 && (P.out = Math.max(0, P.out - dt)) === 0) sfx('flick', .5);
   if (!L.dark && (P.blackout -= dt) < 0) { P.blackout = 60 + rnd(50); P.out = 7; sfx('flick', .7); sfx('thud', .5, amb, .7); }   // 이따금 층 전체가 정전된다
   for (const o of phones) if (now > o.at && now < o.till) {   // 울리는 동안, 쫓고 있지 않은 야근령은 전화로 간다
@@ -1292,12 +1304,20 @@ function step(dt) {
   let near = 99; for (const g of ghosts) if (state === 'play') near = Math.min(near, moveGhost(g, dt));
   if (state === 'play') { moveBoss(dt); drift(dt); if (P.zero) return; }
   const fear = Math.max(0, 1 - near / 16); P.fear = fear; const hunted = ghosts.some(g => g.mode === 'chase'), stalked = ghosts.some(g => g.mode === 'stalk'); $('dread').style.opacity = hunted ? Math.max(.5, fear) : stalked ? Math.max(.3, fear) : fear;
-  if (P.hot && state === 'play' && ghosts.every(g => g.mode === 'wander' || g.mode === 'stun' || (g.mode === 'search' && now - g.seenAt > 5))) { P.hot = false; P.stam = 1; P.tired = false; escapes++; toast('따돌렸다'); [440, 660, 990].forEach((f, i) => beep(f, f, .18, .22, 'triangle', i * .09)); } $('dread').classList.toggle('chase', hunted); $('grain').style.opacity = .05 + fear * .08;
+  if (P.hot && state === 'play' && ghosts.every(g => g.mode === 'wander' || g.mode === 'stun' || (g.mode === 'search' && now - g.seenAt > 5))) { P.hot = false; P.stam = 1; P.tired = false; escapes++; toast('갔네…'); [440, 660, 990].forEach((f, i) => beep(f, f, .18, .22, 'triangle', i * .09)); } $('dread').classList.toggle('chase', hunted); $('grain').style.opacity = .05 + fear * .08;
   heart -= dt; if (fear > .1 && heart < 0) { heart = 1.1 - fear * .7; beep(70, 38, .16, .2 + fear * .5); }
   if (state === 'play' && exits.some(([ex, ey, side]) => Math.hypot(ex * C - P.x, (ey + side * .2) * C - P.z) < 1.5)) {
     if (got >= L.cards) return cleared();
-    if (now - (P.told || -9) > 3 || P.told > now) { P.told = now; toast(`키카드 ${L.cards - got}장 부족`); }
+    if (now - (P.told || -9) > 3 || P.told > now) { P.told = now; toast(`태깅 안 먹네. ${L.cards - got}장 더`); }
   }
+}
+// 비상계단이 부른다: 열리면 문틀, 유도등, 바닥 빛이 함께 맥동하고 그 방향에서 띵동 소리가 난다
+const nearExit = () => exits.reduce((a, b) => Math.hypot(b[0] * C - P.x, b[1] * C - P.z) < Math.hypot(a[0] * C - P.x, a[1] * C - P.z) ? b : a);
+function beckon(t) {
+  const { edge, aura, spill, halos } = world.userData.beacon, open = got >= L.cards, beat = !open ? .3 : calm ? 1 : .8 + .2 * Math.sin(t * 4), [x, y, side] = nearExit();
+  for (const m of [edge, aura, spill, guide]) m.color.setHex(open ? 0x2dff8c : 0xff3a24);
+  edge.color.multiplyScalar(open ? beat : .55); aura.opacity = beat * .34; spill.opacity = beat * .6; props.exitSign.color.setScalar(open ? 1.5 * beat : .6); for (const h of halos) h.scale.setScalar(open ? 5 : 2);
+  guide.position.set(x * C, 2, (y + side * .15) * C); guide.intensity = open ? 12 * beat : 1.2;
 }
 function tubesNear(flick, t) {
   const { alive, tubes } = world.userData, d2 = o => Math.hypot(o.x - P.x, o.z - P.z);
@@ -1322,7 +1342,7 @@ function loop(ms) {
   const fov = opt.fov + (state === 'play' && P.running && opt.bob ? 7 : 0);
   if (state === 'quiz') { cam.fov = Math.min(88, Math.max(52, Math.atan(.78 / cam.aspect) * 360 / Math.PI)) - 8 * (Q.k || 0); cam.updateProjectionMatrix(); } else if (state !== 'dead' && state !== 'haul' && Math.abs(cam.fov - fov) > .05) { cam.fov += (fov - cam.fov) * ease(8, dt); cam.updateProjectionMatrix(); }
   const flick = state === 'dead' ? .04 : P.out > 0 ? .06 : !calm && Math.sin(t * 1.7) + Math.sin(t * 4.3) + Math.sin(t * 31) * .3 > 1.6 ? .35 : 1;
-  hemi.intensity = Math.max(.5, L.light * 1.15) * flick; scene.environmentIntensity = L.light * .2 * flick; world.userData.lamp.color.setScalar(flick); world.userData.glow.opacity = .16 * flick * flick; tubesNear(flick, t);
+  hemi.intensity = Math.max(.5, L.light * 1.15) * flick; scene.environmentIntensity = L.light * .2 * flick; world.userData.lamp.color.setScalar(flick); world.userData.glow.opacity = .16 * flick * flick; tubesNear(flick, t); beckon(t);
   if (state === 'play') { step(dt); if (state === 'play') moveCamera(P.x, P.z, dt); if (++frame % 6 === 0) drawMap(); }
   else if (state === 'dead') {
     scare(dt);

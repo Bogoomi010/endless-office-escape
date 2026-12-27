@@ -250,7 +250,7 @@ export function makeProps({ tex, rect, speck, rnd, surf }) {
   const running = tex(512, 192, (c, w, h) => {
     rect(c, '#0b5a35', 0, 0, w, h); c.fillStyle = c.strokeStyle = '#c4d8c6'; rect(c, '#c4d8c6', 24, 24, 150, 144); c.fillStyle = c.strokeStyle = '#0b5a35'; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.arc(112, 52, 13, 0, 7); c.fill(); c.lineWidth = 15; c.beginPath(); c.moveTo(106, 76); c.lineTo(94, 108); c.lineTo(118, 126); c.lineTo(112, 156); c.moveTo(94, 108); c.lineTo(78, 132); c.lineTo(48, 132); c.stroke(); c.lineWidth = 10; c.beginPath(); c.moveTo(106, 78); c.lineTo(134, 96); c.lineTo(150, 84); c.moveTo(104, 78); c.lineTo(76, 84); c.lineTo(66, 104); c.stroke(); text(c, '비상계단', 340, 78, 66, '#c4d8c6'); text(c, 'STAIRS', 340, 138, 36, '#c4d8c6');
   });
-  const exitSign = new THREE.MeshBasicMaterial({ map: running });
+  const exitSign = new THREE.MeshBasicMaterial({ map: running, fog: false });
   kit('exit', () => {
     const c = 0x5d6d65; for (const k of [-1, 1]) box(paint, 0x33393a, .07, 2.2, .09, k * .56, 1.1, B + .035); box(paint, 0x33393a, 1.19, .07, .09, 0, 2.18, B + .035); soft(paint, c, 1.04, 2.12, .045, .004, 0, 1.075, B + .035);
     box(satin, 0x2b3130, .2, .66, .006, -.3, 1.52, B + .06); box(gloss, 0x0b0f10, .15, .6, .008, -.3, 1.52, B + .061); for (let i = 0; i < 5; i++) box(matte, 0x2a302f, .002, .6, .002, -.36 + i * .03, 1.52, B + .066); for (let i = 0; i < 19; i++) box(matte, 0x2a302f, .15, .002, .002, -.3, 1.235 + i * .0315, B + .066);

@@ -289,10 +289,11 @@ function box(parent, w, h, d, m, x, y, z) {
 }
 const rect = (c, col, ...r) => { c.fillStyle = col; c.fillRect(...r); };
 const speck = (c, w, h, n, a) => { for (let i = 0; i < n; i++) rect(c, `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${a})`, rnd(w), rnd(h), 2, 2); };
-// 손전등 빛의 결: 밝은 심, 반사경 고리, 렌즈 얼룩
+// 손전등 빛: 밝은 심이 넓고 옅은 빛으로 끊김 없이 잦아든다. 밝기를 식으로 정해 촘촘히 찍으므로 고리나 얼룩이 생기지 않는다
 torch.map = tex(512, 512, c => {
-  rect(c, '#000', 0, 0, 512, 512); const q = c.createRadialGradient(256, 256, 0, 256, 256, 256); for (const [t, v] of [[0, 255], [.16, 240], [.32, 150], [.38, 162], [.44, 112], [.7, 58], [.78, 66], [.88, 24], [1, 0]]) q.addColorStop(t, `rgb(${v},${v},${v})`); c.fillStyle = q; c.fillRect(0, 0, 512, 512);
-  c.filter = 'blur(9px)'; for (let i = 0; i < 26; i++) { c.fillStyle = i % 2 ? '#0000001c' : '#ffffff12'; c.beginPath(); c.ellipse(rnd(512), rnd(512), 14 + rnd(60), 8 + rnd(30), rnd(6), 0, 7); c.fill(); } c.filter = 'none';
+  const q = c.createRadialGradient(256, 256, 0, 256, 256, 256);
+  for (let i = 0; i <= 64; i++) { const r = i / 64, v = Math.round(255 * (.85 * Math.exp(-((r / .3) ** 2)) + .15 * (1 - r * r) ** 2) ** (1 / 2.2)); q.addColorStop(r, `rgb(${v},${v},${v})`); }
+  c.fillStyle = q; c.fillRect(0, 0, 512, 512);
 });
 const board = map => new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: .1, roughness: .55 });   // 안내판은 빛을 받아야 보인다
 function sign(text, bg, fg, w, h) {

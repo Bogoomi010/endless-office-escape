@@ -10,6 +10,12 @@ yarn build    # dist/ 에 배포용 파일 생성
 
 주소 끝에 `#selftest`를 붙이면 콘솔에서 평면 생성, 충돌, 야근령과 연구소장령의 판단을 검사합니다.
 
+언어는 한국어, 영어, 일본어입니다. 처음에는 브라우저 언어를 따르고, 메인 메뉴의 언어 버튼으로 바꿉니다. 문구는 `src/i18n.js`에 있으며 목소리는 모든 언어에서 한국어입니다. 문구를 새로 넣거나 고치면 이 표도 함께 고치세요.
+
+시작할 때 사원증에 적은 이름과 성별은 브라우저(`localStorage`)에만 저장됩니다. 이름은 주인공(`src/hero.js`)의 사원증과 인수인계서에 찍힙니다. 주인공은 남녀 두 명이며, 생김새를 고치면 사원증 사진(`src/memo/photo-m.webp`, `photo-f.webp`)도 다시 찍으세요.
+
+0층(`src/zero.js`)은 끝없는 방을 좌표에서 계산해 냅니다. 뒤따라오는 메아리는 플레이어의 움직임을 몇 초 늦게 되풀이한 것입니다.
+
 텍스처(`src/textures`): [Poly Haven](https://polyhaven.com), CC0. dirty_carpet, painted_plaster_wall, concrete_wall_006, laminate_floor_02, floor_tiles_02, leafy_grass, wood_table_001을 줄이고 일부는 무채색으로 바꿔 사용.
 
 모델(`src/models`)

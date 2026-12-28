@@ -43,7 +43,7 @@ export function makeRoom({ tex, rect, surf, office, veneer, lit }) {
     set({ staff, hours, lines }) {
       const on = seats.map((_, i) => i).sort(() => Math.random() - .5).slice(0, staff); seats.forEach((s, i) => s.body.visible = on.includes(i));
       hour.rotation.z = -hours * PI / 6; minute.rotation.z = 0;
-      rect(pen, '#d2d3cd', 0, 0, 1024, 560); pen.textAlign = 'left'; pen.textBaseline = 'middle'; pen.font = '700 112px "Malgun Gothic",sans-serif'; lines.forEach((s, i) => { pen.fillStyle = i ? '#3b4048' : '#8c1a14'; pen.fillText(`${i + 1}. ${s}`, 70, 95 + i * 150); }); white.map.needsUpdate = true;
+      rect(pen, '#d2d3cd', 0, 0, 1024, 560); pen.textAlign = 'left'; pen.textBaseline = 'middle'; pen.font = '700 112px "Malgun Gothic",sans-serif'; lines.forEach((s, i) => { pen.fillStyle = i ? '#3b4048' : '#8c1a14'; pen.fillText(`${i + 1}. ${s}`, 70, 95 + i * 150, 900); }); white.map.needsUpdate = true;
     },
     // 다가올수록 직원들이 하나씩 이쪽을 돌아본다. k 0~1
     stare(k) { seats.forEach((s, i) => { const to = i / seats.length < k ? Math.atan2(-s.k * 1.12, 2.9 - s.z) + s.k * PI / 2 : 0; s.head.rotation.y += (to - s.head.rotation.y) * .5; s.head.rotation.z = to ? s.k * .28 : 0; }); },

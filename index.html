@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>무한야근 대탈출</title>
-<meta name="claude:search" content="백룸 분위기의 3D 탈출 게임. 종이 가면을 쓴 캐릭터를 움직여 끝없이 이어지는 사무실에서 키카드를 모으고 야근령을 피해 비상계단으로 내려간다. 어둠 속 손전등, 책상 밑 숨기, 꺼져 가는 형광등, 청사진 지도가 나오는 1인칭 공포 코미디 미로 게임.">
+<meta name="claude:search" content="백룸 분위기의 3D 탈출 게임. 야근에 지친 사원이 되어 끝없이 이어지는 사무실에서 키카드를 모으고 야근령을 피해 비상계단으로 내려간다. 어둠 속 손전등, 책상 밑 숨기, 꺼져 가는 형광등, 청사진 지도가 나오는 1인칭 공포 코미디 미로 게임.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <style>
@@ -87,9 +87,23 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
 @media(max-width:700px){.touch #toast{top:calc(170px + var(--t))}#panel{align-items:flex-end;padding-bottom:calc(20px + var(--b));background:linear-gradient(0deg,#1d1a0cfa 40%,#1d1a0caa 62%,transparent 90%)}#panel>div{margin:auto 0 0}}
 @media(max-width:370px){#stick{left:calc(76px + var(--l))}#btns #bBurst{right:112px}.touch #map:not(.big){right:12px;top:66px}}
 @media(max-height:480px){h1{font-size:clamp(40px,7vw,60px)}h2{font-size:32px}#menu button{min-height:48px}}
+.zero :is(#map,#top,#tips,#pose,#stam){display:none}
 #fps{position:absolute;left:calc(18px + var(--l));top:calc(62px + var(--t));font-size:14px;opacity:.8}
 #opts{width:min(620px,96vw);max-height:92vh;padding:20px clamp(14px,4vw,28px) 0;border:1px solid #6b613a;border-radius:8px;background:#1d1a0c;color:var(--paper);overflow:auto;user-select:none}
-#opts::backdrop{background:#000a}
+#langs{width:min(340px,92vw);padding:20px 24px;border:1px solid #6b613a;border-radius:8px;background:#1d1a0c;color:var(--paper)}#langs h2{font-size:36px}#langs button{display:block;width:100%;margin:0 0 8px;background:#332e18;color:var(--paper);font-family:"Gothic A1","Malgun Gothic","Yu Gothic",sans-serif}#langs button:hover{background:#4b4424}#langs button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+:is(#opts,#langs)::backdrop{background:#000a}
+/* 사원증: 줄에 걸린 플라스틱 카드에 이름을 적는다. src/hero.js의 목에 건 사원증과 같은 모양 */
+#badge{width:min(300px,86vw);max-height:100vh;padding:0 0 8px;border:0;background:none;color:#1b1c1e;overflow:auto}#badge::backdrop{background:#050403d9}
+#badge form::before{content:"";display:block;width:26px;height:clamp(16px,9vh,84px);margin:0 auto -20px;background:linear-gradient(90deg,#16304f,#2a5080 30% 70%,#16304f)}
+#badge div{position:relative;display:grid;justify-items:center;padding-bottom:18px;border-radius:14px;background:linear-gradient(155deg,#fff8 0 28%,#fff0 28.3%),#dfe1dd;box-shadow:inset 0 0 0 1px #fff9,0 18px 60px #000}
+#badge b{width:100%;padding:36px 0 9px;border-radius:14px 14px 0 0;background:radial-gradient(#0c0c0d,#0c0c0d) center 12px/64px 12px no-repeat,#1f3f66;color:#e9ebe7;font:400 21px/1.2 "Black Han Sans","Malgun Gothic",sans-serif;letter-spacing:.3em;text-indent:.3em;text-align:center}
+#badge img{width:min(136px,34vh);aspect-ratio:4/5;object-fit:cover;margin:18px 0 10px;border:1px solid #8e9695;background:#9fb0bd}
+#badge fieldset{display:flex;gap:6px;margin:0 0 8px;padding:0;border:0}#badge label{position:relative;display:grid;place-items:center;min-width:56px;min-height:44px;border-radius:22px;color:#4a4f52;font-weight:700;box-shadow:inset 0 0 0 1px #8e9695;cursor:pointer}#badge label:has(:checked){background:#1f3f66;color:#fff;box-shadow:none}#badge label:has(:focus-visible){outline:3px solid var(--red);outline-offset:2px}#badge [type=radio]{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+#badge #bdName{width:calc(100% - 44px);padding:4px 0;border:0;border-bottom:2px solid #1f3f66;border-radius:0;background:none;color:#1b1c1e;font:700 30px/1.25 "Gothic A1","Malgun Gothic","Yu Gothic",sans-serif;text-align:center;user-select:text;-webkit-user-select:text}#bdName::placeholder{color:#6d7476}#badge #bdName:focus{outline:0;border-color:var(--red)}
+#badge span{margin:6px 0 12px;font-size:15px;color:#4a4f52}
+#badge i{width:176px;height:30px;background:repeating-linear-gradient(90deg,#1b1c1e 0 2px,#0000 2px 5px,#1b1c1e 5px 6px,#0000 6px 8px,#1b1c1e 8px 12px,#0000 12px 15px)}
+#badge button{position:relative;display:block;width:100%;min-height:52px;margin:14px 0 0;font-size:19px}
+@media(max-height:560px){#badge{width:min(440px,94vw)}#badge form::before{height:20px}#badge div{grid-template-columns:auto 1fr;padding-bottom:12px}#badge b{grid-column:1/3}#badge img{grid-row:2/6;width:104px;margin:12px 0 0 20px}#badge span{margin:2px 0 6px}#badge fieldset{margin:10px 0 0}#badge i{height:18px}}
 #opts h2{font-size:36px;margin:0 0 6px}
 #opts h3{font-size:16px;margin:18px 0 6px;padding-bottom:4px;border-bottom:1px solid #4b4424}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 52px;gap:12px;align-items:center;min-height:38px;font-size:15px}
@@ -111,6 +125,7 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
 #memo footer{position:sticky;bottom:-12px;padding-bottom:12px;margin-bottom:-12px;background:#e4dcc0;display:flex;align-items:center;gap:8px;padding-top:6px}#memo footer output{margin-right:auto;font-size:14px}#memo footer button{margin:0;background:#26241d;color:#f3e6a2}#memo footer .sub{background:none;color:#26241d;box-shadow:inset 0 0 0 1px #26241d88}
 @media(max-width:560px) and (orientation:portrait){#memo section{grid-template-columns:1fr;gap:12px;min-height:0}#memo img{width:min(46vw,190px);margin:auto}}
 @media(max-height:480px){#memo{padding-top:10px}#memo section{grid-template-columns:130px 1fr;padding:10px 0 4px;min-height:0}#memo :is(p,li){font-size:19px;line-height:1.18}#memo h2{font-size:24px}#memo img{padding-bottom:16px}#memo footer button{min-height:42px}}
+:lang(ja) :is(p,li,h1,h2,small,button,#toast){word-break:normal!important}html:lang(ja) body,:lang(ja) :is(#toast,#pose,button){font-family:"Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif}:lang(ja) #menu button:not(#go){font:700 19px/1 "Yu Gothic","Hiragino Sans",sans-serif}:lang(ja) :is(h1,h2,#card b,#quizQ,#menu #go,#floor){font-family:"Dela Gothic One","Yu Gothic",sans-serif}:lang(ja) #memo :is(p,li){font-family:Yomogi,"Yu Gothic",cursive;font-size:clamp(17px,2.3vw,21px)}:lang(en) h1{font-size:clamp(40px,6.4vw,74px)}
 </style>
 </head>
 <body>
@@ -141,9 +156,14 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
   <h1 id="ttl">무한야근 대탈출</h1>
   <p id="msg"></p>
   <progress id="load" max="1" value="0.02" aria-label="불러오는 중"></progress>
-  <div id="menu"><button id="go" disabled>…</button><button id="fresh" hidden>처음부터</button><button id="bMemo">인수인계서</button><button id="bOpts">설정</button></div>
+  <div id="menu"><button id="go" disabled>…</button><button id="fresh" hidden>처음부터</button><button id="bMemo">인수인계서</button><button id="bOpts">설정</button><button id="bLang">언어</button></div>
   <small>모두 허구입니다.</small>
 </div></div>
+<dialog id="badge" aria-labelledby="bdT"><form method="dialog">
+  <div><b id="bdT">사원증</b><img id="bdPic" src="./src/memo/photo-m.webp" alt=""><fieldset aria-label="성별"><label><input type="radio" name="who" value="m" checked>남</label><label><input type="radio" name="who" value="f">여</label></fieldset><input id="bdName" aria-label="이름" placeholder="이름" maxlength="12" required pattern=".*\S.*" autocomplete="off" spellcheck="false" enterkeyhint="go"><span>사원</span><i></i></div>
+  <button id="bdGo">출근</button>
+</form></dialog>
+<dialog id="langs" aria-labelledby="langT"><h2 id="langT">언어</h2></dialog>
 <dialog id="opts" aria-labelledby="optT">
   <h2 id="optT">설정</h2>
   <div id="rows"></div>
@@ -158,7 +178,7 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
   <section hidden><img src="./src/memo/boss.webp" alt="뒷짐을 지고 서 있는 연구소장령"><div><h2>연구소장령</h2><p>구석에 등 돌리고 서 있음. 결재 받으러 가지 말 것.</p><ul>
     <li><mark>안 볼 때만 움직임.</mark> 눈 떼지 말고 뒤로 빠질 것.</li><li>섬광 쏘면 한동안 자리 비움. 슬랙은 계속 초록불.</li><li>잡히면 회의. <mark>질문 세 개</mark> 다 맞혀야 끝남. 시계, 화이트보드, 직원 수 외워 둘 것.</li><li>틀린 사람은 다음 날 슬랙 계정 비활성화.</li></ul></div></section>
   <section hidden><img src="./src/memo/wall.webp" alt="누렇게 바랜 벽"><div><h2>이 건물</h2><p>탕비실 다녀왔는데 내 자리가 없음. 누가 맵 롤백했냐.</p><ul>
-    <li><mark>등 돌린 사이 길 바뀜.</mark> 지도 지워진 데가 그 근처.</li><li>누렇게 바랜 벽은 콜리전 빠짐. <mark>달려들면 통과.</mark> 쫓길 때 씀.</li><li>그 너머에서는 앞으로만 가지 말 것.</li><li>야근 책상에 누가 앉아 있으면 얼굴 보지 말 것. 나 아직 퇴근 태깅 안 찍힘.</li></ul></div></section>
+    <li><mark>등 돌린 사이 길 바뀜.</mark> 지도 지워진 데가 그 근처.</li><li>누렇게 바랜 벽은 콜리전 빠짐. <mark>달려들면 통과.</mark> 쫓길 때 씀.</li><li>그 너머에서 발소리가 하나 더 들리면 내 거임. <mark>멈추지 말 것.</mark> 문은 왔던 길에 있음.</li><li>야근 책상에 누가 앉아 있으면 얼굴 보지 말 것. 나 아직 퇴근 태깅 안 찍힘.</li></ul></div></section>
   <footer><output></output><button id="mSkip" class="sub">건너뛰기</button><button id="mNext" autofocus>다음</button></footer>
 </dialog>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>

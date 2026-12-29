@@ -1,12 +1,13 @@
 /* 다국어. 열쇠는 한국어 원문이고, 번역이 없으면 원문이 그대로 나온다. 줄마다 [한국어, 영어, 일본어].
    언어를 더할 때는 LANGS, WORDS의 열, MEMO에 하나씩 더한다. 벽에 그려지는 글자가 많아 언어를 바꾸면 새로 불러온다 */
+import { ASKED } from './ask.js';
 export const LANGS = { ko: '한국어', en: 'English', ja: '日本語' };
 const saved = (() => { try { return JSON.parse(localStorage.getItem('endless-office-opt'))?.lang; } catch { return null; } })(), own = (navigator.language || 'ko').slice(0, 2);
 export const lang = LANGS[saved] ? saved : LANGS[own] ? own : 'en';
 
 export const WORDS = [
   // 층과 안내판
-  ['11층', '11F', '11階'], ['10층', '10F', '10階'], ['7층', '7F', '7階'], ['4층?', '4F?', '4階?'], ['1층 로비', '1F Lobby', '1階 ロビー'], ['0층', 'Level 0', '0階'],
+  ['11층', '11F', '11階'], ['10층', '10F', '10階'], ['7층', '7F', '7階'], ['4층?', '4F?', '4階?'], ['1층 로비', '1F Lobby', '1階 ロビー'], ['0층', 'Level 0', '0階'], ['9층', '9F', '9階'], ['5층', '5F', '5階'], ['지하 2층', 'B2', '地下2階'],
   ['북관 {n}', 'North Wing {n}', '北館 {n}'], ['{n} 아래 {n}', '{n} below {n}', '{n}の下の{n}'], ['점검 중', 'OUT OF ORDER', '点検中'],
   ['남자 화장실', "Men's Room", '男子トイレ'], ['여자 화장실', "Women's Room", '女子トイレ'], ['비상 엘리베이터', 'Service Elevator', '非常用エレベーター'], ['회의실 1', 'Meeting Room 1', '会議室 1'], ['회의실 2', 'Meeting Room 2', '会議室 2'], ['회의실 3', 'Meeting Room 3', '会議室 3'],
   ['연구실', 'Research Lab', '研究室'], ['비즈그룹', 'Business Group', 'ビズグループ'], ['전화부스 1', 'Phone Booth 1', '電話ブース 1'], ['전화부스 2', 'Phone Booth 2', '電話ブース 2'], ['간식 코너', 'Snack Corner', 'おやつコーナー'], ['CEO실', 'CEO Office', 'CEO室'], ['탕비실', 'Pantry', '給湯室'], ['남자 양치실', "Men's Washroom", '男子歯みがき室'], ['여자 양치실', "Women's Washroom", '女子歯みがき室'],
@@ -29,28 +30,31 @@ export const WORDS = [
   ['화면을 클릭하세요', 'Click the screen', '画面をクリックしてください'], ['스틱을 끝까지 밀면 달립니다', 'Push the stick all the way to run', 'スティックをいっぱいに倒すと走ります'], ['소리 끔', 'Sound off', '消音'], ['소리 켬', 'Sound on', '音あり'],
   ['곧 울린다. 튀자', "It's about to ring. Move.", 'もうすぐ鳴る。逃げよう'], ['눈 떼지 마', "Don't look away", '目を離すな'], ['갔네…', "It's gone…", '行ったか…'], ['태깅 안 먹네. {n}장 더', "Badge won't scan. {n} more", 'タッチが通らない。あと{n}枚'], ['비상계단 열림', 'Stairwell unlocked', '非常階段 解錠'],
   ['뒤쪽 맵 바뀌었네', 'The map behind me changed', '後ろのマップ、変わってる'], ['이 벽 콜리전 없네. 뛰면 뚫린다', 'No collision on this wall. Run through it', 'この壁、当たり判定がない。走れば抜ける'],
+  ['센서등이네. 멈추면 꺼진다', 'Motion sensors. Stand still and they go off', 'センサーライトか。止まれば消える'], ['저쪽 불은 누가 켰지', 'Who set off that light', 'あっちの明かり、誰がつけた'], ['방금 누가 출근 찍었다. 숨자', 'Someone just clocked in. Hide', '今、誰か出勤を打刻した。隠れよう'], ['저 차, 운전석 비었는데', "Nobody's driving that car", 'あの車、運転席が空だ'],
+  ['카드에 줄 달려 있었네', 'That card was on a string', 'あのカード、糸がついてた'], ['예약됐는데 아무도 없네', 'Booked, but nobody is here', '予約済みなのに誰もいない'], ['이것만 끝내고', 'Just this one thing', 'これだけ終わらせて'], ['일하기', 'Work', '働く'],
   // 회의
   ['딸깍', 'click', 'カチッ'], ['회의 끝', 'Meeting Over', '会議終了'], ['키카드 위치, 지도에 공유됨', 'Keycard location shared on the map', 'キーカードの位置を地図に共有'], ['건전지 충전', 'Battery charged', '電池を充電'],
   ['전원 야근', 'All work late', '全員残業'], ['주말 출근', 'Weekend shift', '週末出勤'], ['휴가 반납', 'Return leave', '休暇返上'], ['회식 참석', 'Team dinner', '飲み会参加'], ['퇴근 금지', 'No going home', '退勤禁止'], ['연차 소멸', 'Leave expired', '有休消滅'],
-  ['지금 앉아 있는 직원은 몇 명인가?', 'How many staff are seated right now?', '今座っている社員は何人だ?'], ['벽시계는 몇 시인가?', 'What time is it on the wall clock?', '壁の時計は何時だ?'], ['첫 번째 안건이 뭔가?', 'What is the first item on the agenda?', '最初の議題は何だ?'], ['마지막 안건이 뭔가?', 'What is the last item on the agenda?', '最後の議題は何だ?'], ['내가 볼펜을 몇 번 눌렀나?', 'How many times did I click my pen?', '私はペンを何回鳴らした?'], ['여기가 몇 층인가?', 'What floor is this?', 'ここは何階だ?'], ['키카드를 몇 장 모았나?', 'How many keycards do you have?', 'キーカードは何枚集めた?'], ['내 셔츠는 무슨 색인가?', 'What color is my shirt?', '私のシャツは何色だ?'], ['퇴근하고 싶나?', 'Do you want to go home?', '帰りたいか?'], ['방금 뭐라고 대답했나?', 'What did you just answer?', '今、何と答えた?'],
-  ['{n}명', '{n}', '{n}人'], ['{n}시', "{n} o'clock", '{n}時'], ['{n}번', '{n} times', '{n}回'], ['{n}장', '{n}', '{n}枚'], ['남색', 'Navy', '紺'], ['흰색', 'White', '白'], ['빨간색', 'Red', '赤'], ['아닙니다', 'No, sir', 'いいえ'], ['네', 'Yes', 'はい'], ['지금 당장요', 'Right now', '今すぐに'],
+  ['빈자리는 몇 개인가?', 'How many seats are empty?', '空席はいくつだ?'], ['세 시간짜리 회의다. 몇 시에 끝나나?', 'This meeting takes three hours. When does it end?', '三時間の会議だ。何時に終わる?'], ['오늘 안건에 없는 것은?', "Which is not on today's agenda?", '今日の議題にないのは?'], ['내가 볼펜을 몇 번 눌렀나?', 'How many times did I click my pen?', '私はペンを何回鳴らした?'], ['퇴근하고 싶나?', 'Do you want to go home?', '帰りたいか?'], ['방금 뭐라고 대답했나?', 'What did you just answer?', '今、何と答えた?'],
+  ['{n}시', "{n} o'clock", '{n}時'], ['{n}번', '{n} times', '{n}回'], ['아닙니다', 'No, sir', 'いいえ'], ['네', 'Yes', 'はい'], ['지금 당장요', 'Right now', '今すぐに'],
+  ...ASKED,
 ];
 // 인수인계서 본문. index.html의 #memo 안 h2, p, li 순서 그대로
 export const MEMO = {
   en: ['How to clock out', "Badge won't scan. Filed a ticket with Facilities. Three weeks, still unassigned.",
-    '<mark>Collect every blue keycard</mark> and the stairwell unlocks.', 'Stairwells are the green squares on the map.', 'Five floors down and you can go home. Late-night taxi claims close at month end.',
+    '<mark>Collect every blue keycard</mark> and the stairwell unlocks.', 'Stairwells are the green squares on the map.', 'Get down to B2 and you can go home. Late-night taxi claims close at month end.',
     'The Overtimer', 'Walks up smiling. Sent it to QA. Ticket closed: cannot reproduce.',
     'With your light on it sees you from far off. <mark>If spotted, turn a corner and hide.</mark> Locker, or under a desk.', 'Lockers are good for 20 seconds. After that it hears you breathe.', 'Right in your face? <mark>Flash<span class="keys"> (<b data-k="burst"></b>)</span></mark> it. Buys a few seconds.', 'Ring an office phone and it goes there instead.',
     'The Director', 'Stands in corners, facing the wall. Do not go asking for sign-off.',
-    '<mark>Only moves when you are not looking.</mark> Keep your eyes on it and back away.', 'Flash it and it leaves for a while. Still shows as active on Slack.', 'Get caught, get a meeting. <mark>Three questions</mark>, all correct, or it never ends. Memorize the clock, the whiteboard, the headcount.', 'People who answer wrong have their Slack deactivated the next day.',
+    '<mark>Only moves when you are not looking.</mark> Keep your eyes on it and back away.', 'Flash it and it leaves for a while. Still shows as active on Slack.', 'Get caught, get a meeting. <mark>Three questions</mark>, all correct, or it never ends. Know the code of conduct. Answer as the Director would.', 'People who answer wrong have their Slack deactivated the next day.',
     'This building', 'Went to the pantry, came back, my desk was gone. Who rolled back the map.',
     '<mark>The halls change behind your back.</mark> Where the map is wiped, that is the spot.', 'Yellowed walls have no collision. <mark>Run at them and you pass through.</mark> Good when chased.', 'In there, if you hear one more set of footsteps, those are mine. <mark>Do not stop.</mark> The door is back the way you came.', 'If someone is sitting at the overtime desk, do not look at the face. I still have not badged out.'],
   ja: ['退勤のしかた', '社員証のタッチが通らない。総務にチケットを出した。3週間、担当者未定。',
-    '<mark>青いキーカードを全部集めると</mark>非常階段が開く。', '非常階段は地図の緑のマス。', '5フロア下りれば退勤。深夜タクシー代の申請は月末締め。',
+    '<mark>青いキーカードを全部集めると</mark>非常階段が開く。', '非常階段は地図の緑のマス。', '地下2階まで下りれば退勤。深夜タクシー代の申請は月末締め。',
     '残業霊', '笑いながら歩いてくる。QAに回したら「再現せず」でチケットを閉じられた。',
     'ライトをつけると遠くからでも見つかる。<mark>見つかったら角を曲がって隠れること。</mark>ロッカーか机の下。', 'ロッカーは20秒まで。過ぎると息の音がもれる。', '目の前まで来たら顔に<mark>閃光<span class="keys">(<b data-k="burst"></b>)</span></mark>。数秒は稼げる。', '社内電話を鳴らしておくと、そっちへ行く。',
     '研究所長霊', '隅で背を向けて立っている。決裁をもらいに行かないこと。',
-    '<mark>見ていないときだけ動く。</mark>目を離さず後ろへ下がること。', '閃光を当てるとしばらく離席する。Slackはずっと緑のまま。', '捕まると会議。<mark>質問三つ</mark>に全問正解で終わり。時計、ホワイトボード、社員の数を覚えておくこと。', '間違えた人は翌日Slackのアカウントが無効になる。',
+    '<mark>見ていないときだけ動く。</mark>目を離さず後ろへ下がること。', '閃光を当てるとしばらく離席する。Slackはずっと緑のまま。', '捕まると会議。<mark>質問三つ</mark>に全問正解で終わり。行動規範を覚え、所長の立場で答えること。', '間違えた人は翌日Slackのアカウントが無効になる。',
     'この建物', '給湯室から戻ったら自分の席がない。誰だ、マップをロールバックしたのは。',
     '<mark>背を向けた隙に道が変わる。</mark>地図が消えたところがその近く。', '黄ばんだ壁は当たり判定が抜けてる。<mark>走れば通れる。</mark>追われたときに使う。', 'その先で足音が一つ多かったら、それは自分のだ。<mark>止まらないこと。</mark>ドアは来た道にある。', '残業席に誰か座っていたら顔を見ないこと。自分の退勤タッチ、まだ記録されてない。'],
 };

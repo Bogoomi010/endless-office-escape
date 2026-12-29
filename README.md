@@ -16,6 +16,10 @@ yarn build    # dist/ 에 배포용 파일 생성
 
 0층(`src/zero.js`)은 끝없는 방을 좌표에서 계산해 냅니다. 뒤따라오는 메아리는 플레이어의 움직임을 몇 초 늦게 되풀이한 것입니다.
 
+층은 `src/main.js`의 `LEVELS`에 한 줄씩 있습니다. 9층, 5층, 지하 2층의 구조는 `src/plans.js`, 야근령 말고 다른 것들(당직, 출근조, 막차, 가짜 출입증, 예약된 회의실)과 야근 단말, 내 책상은 `src/crew.js`에 있습니다.
+
+연구소장령의 행동수칙·소장 입장 질문은 `src/ask.js`에 있습니다. 한 줄이 질문, 정답, 오답, 오답 순서이고 세 언어를 함께 적습니다. 이 질문에는 아직 목소리가 없어 펜 소리가 대신 납니다.
+
 텍스처(`src/textures`): [Poly Haven](https://polyhaven.com), CC0. dirty_carpet, painted_plaster_wall, concrete_wall_006, laminate_floor_02, floor_tiles_02, leafy_grass, wood_table_001을 줄이고 일부는 무채색으로 바꿔 사용.
 
 모델(`src/models`)

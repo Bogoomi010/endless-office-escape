@@ -783,7 +783,7 @@ $('opts').addEventListener('keydown', e => {
   waiting = null; drawOpts();
 }, true); let nearest = [];
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-function toast(s, ms = 2600) { $('toast').textContent = T(s); $('toast').style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => $('toast').style.opacity = 0, ms); }
+function toast(s, ms = 3500) { $('toast').textContent = T(s); $('toast').style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => $('toast').style.opacity = 0, ms); }
 function hud() { $('floor').textContent = T(L.name); const c = $('cards'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', T('키카드 {a} / {b}', { a: got, b: L.cards })); c.replaceChildren(...Array.from({ length: L.cards }, (_, i) => Object.assign(document.createElement('i'), { className: i < got ? 'on' : '' }))); }
 function show(next, title, msg, btn, fresh) {
   state = next; $('panel').hidden = false; $('hud').hidden = $('quiz').hidden = true; $('ttl').textContent = T(title); $('msg').textContent = T(msg);
@@ -841,7 +841,7 @@ function burst() {   // 정면 11m 안에서 얼굴을 보고 있는 야근령�
 }
 function drawStick() { const e = $('stick'), k = stick ? Math.min(1, 1.3 / (Math.hypot(stick.dx, stick.dy) || 1)) : 0; e.classList.toggle('held', !!stick); e.style.left = stick ? stick.x + 'px' : ''; e.style.top = stick ? stick.y + 'px' : ''; e.firstChild.style.transform = stick ? `translate(${stick.dx * k * 50}px,${stick.dy * k * 50}px)` : ''; }
 $('go').onclick = () => { if (state === 'paused') return play(); if (state === 'over') return begin(lv, total); if (state === 'lost') return location.reload(); wide(); const r = state === 'menu' && load('run'); const on = () => begin(r.lv, +r.total || 0); r && LEVELS[r.lv] ? me ? on() : enter(on) : hired(); };
-$('fresh').onclick = () => { save('run', null); hired(); };
+$('fresh').onclick = () => enter(() => { save('run', null); work(); });   // 사원증 창을 취소하면 기록이 남도록 출근을 누른 뒤에 지운다
 // 첫 출근 때는 전임자의 인수인계서부터 읽는다. 그 뒤로는 메뉴에서 다시 볼 수 있다. 보고서도 같은 종이를 쓴다
 let sheets = [], sheet = 0, after = null;
 const leaf = n => { sheet = n; const last = n === sheets.length - 1; for (const s of $('memo').querySelectorAll('section')) s.hidden = s !== sheets[n]; $('memo').querySelector('output').textContent = sheets.length > 1 ? `${n + 1} / ${sheets.length}` : ''; $('mNext').textContent = T(last ? after ? '출근' : '닫기' : '다음'); $('mSkip').textContent = T(after ? '건너뛰기' : '이전'); $('mSkip').hidden = after ? last : !n; $('memo').scrollTop = 0; };
@@ -951,7 +951,7 @@ function sees(ax, az, bx, bz) {
   return true;
 }
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
-function bars() { $('stam').style.opacity = P.stam > .98 && P.batt > .5 ? .35 : .9; $('bar').style.width = P.stam * 100 + '%'; $('batt').style.width = P.batt * 100 + '%'; $('batt').style.opacity = P.light && !P.locker ? 1 : .35; }
+function bars() { $('stam').style.opacity = P.stam > .98 && P.batt > .5 ? .35 : .9; $('bar').style.width = P.stam * 100 + '%'; $('batt').style.width = P.batt * 100 + '%'; $('batt').style.opacity = P.light && !P.locker ? 1 : .35; $('stam').classList.toggle('tired', P.tired && P.stam < .25); }
 // 캐비닛 안: 문틈으로 내다보기만 한다. 20초가 넘으면 숨소리가 새어 나가 오래 버틸 수 없다
 function hideInside(dt) {
   P.inside += dt; P.hidden = true; P.running = P.crouch = P.duck = false; P.spd = P.vx = P.vz = 0;
@@ -1113,6 +1113,7 @@ function scare(dt) {
 /* 회의에서 틀린 순간: 의자째 넘어감 → 바닥을 뚫고 떨어짐(노클립) → 발목을 잡혀 직원들이 늘어선 복도로 끌려감 → 이미 내가 앉아 있는 야근 책상 앞에서 열린 얼굴이 덮침.
    끄는 동안 연구소장령은 등을 돌린 채 걷고 고개만 돌려 내려다본다. 누르면 마지막 암전으로 건너뛴다 */
 const CUT = 2.8, STOP = 7.6, BLACK = 9.7;
+const solved = () => T('정답: ') + Q.a;   // haul 안에서는 T가 시간이라 번역 함수를 부를 수 없다
 function haul(dt) {
   const was = deadT, T = deadT += dt, at = t => was < t && T >= t, { hall, end, door, legs, dolls, stare } = room.userData, m = boss.m, p = m.position, b = m.userData.bones, veil = $('scare').style, z0 = room.position.z, soft = calm ? 0 : 1;
   const blink = s => { Q.dark = s; sfx('flick', .8); }, hit = v => { sfx('thud', v); beep(70, 30, .3, .5 * v); if (v > 1) navigator.vibrate?.(120); };
@@ -1146,7 +1147,7 @@ function haul(dt) {
     if (open) { m.userData.face.getWorldPosition(spot); cam.position.lerp(spot, open * open * .85); }
   }
   veil.background = '#000'; veil.opacity = T > BLACK ? 1 : Math.max(0, 1 - Math.abs(T - CUT) / .16, soft ? 0 : Math.min(1, (T - BLACK + .3) / .3));
-  if (T > BLACK + .6) { m.visible = false; veil.opacity = .6; cam.position.set(room.position.x + hall.position.x - .7, 1.15, z0 - 7.6); cam.rotation.set(-.1, 0, 0); deskMe(true); show('over', '야근 확정', T('정답: ') + Q.a, '다시', true); }
+  if (T > BLACK + .6) { m.visible = false; veil.opacity = .6; cam.position.set(room.position.x + hall.position.x - .7, 1.15, z0 - 7.6); cam.rotation.set(-.1, 0, 0); deskMe(true); show('over', '야근 확정', solved(), '다시', true); }
 }
 // 야근 책상에 이미 앉아 있는 나. 다 끝나면 고개만 뒤로 돌아가 있다
 function deskMe(turned) {
@@ -1154,7 +1155,8 @@ function deskMe(turned) {
   b.hips.position.y = .56; for (const S of 'LR') { b['thigh' + S].rotation.x = 1.5; b['shin' + S].rotation.x = -1.5; b['foot' + S].rotation.x = 0; b['arm' + S].rotation.x = .75; b['fore' + S].rotation.x = .75; }
   b.head.rotation.y = turned ? Math.PI : 0;
 }
-const skip = e => { if (state === 'swap' && deadT > 1.2 && deadT < HOME) { e.preventDefault(); deadT = HOME; } if (state === 'haul' && deadT > 1 && deadT < BLACK) { e.preventDefault(); deadT = BLACK - .001; hushUp(); } };
+const skippable = () => state === 'swap' ? deadT > 1.2 && deadT < HOME : state === 'haul' && deadT > 1 && deadT < BLACK - .001;
+const skip = e => { if (!skippable()) return; e.preventDefault(); if (state === 'swap') deadT = HOME; else { deadT = BLACK - .001; hushUp(); } };
 addEventListener('keydown', skip); addEventListener('pointerdown', skip);
 function moveCamera(x, z, dt) {
   const cp = Math.cos(P.pitch), fx = -Math.sin(P.yaw) * cp, fy = Math.sin(P.pitch), fz = -Math.cos(P.yaw) * cp, third = opt.third && !P.hidden;
@@ -1179,8 +1181,10 @@ function drawMap() {
   map.forEach((v, i) => { if (!seen[i]) return; const x = ox + i % W * s, y = oy + Math.floor(i / W) * s; if (v === OPEN) rect(c, '#c9c2a01c', x, y, s, s); else if (v >= LOCKER && v < MEET) rect(c, '#c98a45', x + 3, y + 3, s - 6, s - 6); else if (panes[i]) { rect(c, '#c9c2a01c', x, y, s, s); for (const [a, b, e, f] of panes[i].filter(thin)) rect(c, v === FROST ? '#7f9a8c' : '#8b9a9e', x + (a / C + .5) * s - 1, y + (b / C + .5) * s - 1, (e - a) / C * s + 2, (f - b) / C * s + 2); } else if (v === WINDOW) rect(c, '#4d5a60', x, y, s, s); else if (v === DESK || v > TREE) { c.strokeStyle = '#7d7763'; c.strokeRect(x + 2, y + 5, s - 4, s - 10); } else rect(c, v === TREE ? '#5f7a4c' : v === CORE ? '#6d6a5c' : '#a29c84', x, y, s, s); });
   const dot = (gx, gy, col, r) => { c.fillStyle = col; c.beginPath(); c.arc(ox + (gx + .5) * s, oy + (gy + .5) * s, r, 0, 7); c.fill(); };
   for (const [ex, ey, side] of exits) rect(c, '#4fae7c', ox + ex * s, oy + (ey + side) * s, s, s);                      // 비상계단은 처음부터 표시
-  for (const o of phones) if (seen[idx(o.x, o.y)]) dot(o.x, o.y, now > o.ready ? '#e0483a' : '#5a2a26', 6);
-  for (const o of items) if (!o.taken && o.kind !== 'bait' && (o.known || seen[idx(o.x, o.y)])) dot(o.x, o.y, { coffee: '#d39a6a', battery: '#9cc46f', card: '#7cc4d6' }[o.kind], 7);
+  // 색을 가려내기 어려워도 알 수 있게 모양을 달리한다: 키카드는 카드, 건전지는 세모, 전화는 마름모, 커피는 동그라미
+  const sign = (gx, gy, col, pts) => { c.fillStyle = col; c.beginPath(); for (const [a, b] of pts) c.lineTo(ox + (gx + .5) * s + a, oy + (gy + .5) * s + b); c.fill(); };
+  for (const o of phones) if (seen[idx(o.x, o.y)]) sign(o.x, o.y, now > o.ready ? '#e0483a' : '#5a2a26', [[0, -9], [9, 0], [0, 9], [-9, 0]]);
+  for (const o of items) if (!o.taken && o.kind !== 'bait' && (o.known || seen[idx(o.x, o.y)])) o.kind === 'card' ? sign(o.x, o.y, '#7cc4d6', [[-6, -9], [6, -9], [6, 9], [-6, 9]]) : o.kind === 'battery' ? sign(o.x, o.y, '#9cc46f', [[0, -10], [10, 8], [-10, 8]]) : dot(o.x, o.y, '#d39a6a', 7);
   const px = P.x / C, py = P.z / C; dot(px, py, '#f0dc8a', 8);
   c.strokeStyle = '#f0dc8a'; c.lineWidth = 4; c.beginPath(); c.moveTo(ox + (px + .5) * s, oy + (py + .5) * s); c.lineTo(ox + (px + .5 - Math.sin(P.yaw) * 1.1) * s, oy + (py + .5 - Math.cos(P.yaw) * 1.1) * s); c.stroke();
   c.restore();
@@ -1465,7 +1469,7 @@ function loop(ms) {
   const w = innerWidth, h = innerHeight, size = renderer.getSize(new THREE.Vector2());
   if (size.x !== w || size.y !== h) { renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   if (frame % 12 === 0) cull();
-  $('slats').hidden = state !== 'play' || !P.locker;
+  $('slats').hidden = state !== 'play' || !P.locker; $('skip').hidden = !skippable();
   if (opt.fps && (shots++, ms - since > 500)) { $('fps').textContent = Math.round(shots * 1000 / (ms - since)) + ' FPS'; shots = 0; since = ms; }
   const fov = opt.fov + (state === 'play' && P.running && opt.bob ? 7 : 0);
   if (state === 'quiz') { cam.fov = Math.min(88, Math.max(52, Math.atan(.78 / cam.aspect) * 360 / Math.PI)) - 8 * (Q.k || 0); cam.updateProjectionMatrix(); } else if (!['dead', 'haul', 'swap'].includes(state) && Math.abs(cam.fov - fov) > .05) { cam.fov += (fov - cam.fov) * ease(8, dt); cam.updateProjectionMatrix(); }

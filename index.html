@@ -17,6 +17,7 @@ body{margin:0;background:var(--ink);color:var(--paper);font:500 16px/1.55 "Gothi
 #grain{position:fixed;inset:-128px;pointer-events:none;opacity:.05;animation:grain .5s steps(1) infinite}
 @keyframes grain{0%{transform:none}20%{transform:translate(-60px,40px)}40%{transform:translate(50px,-70px)}60%{transform:translate(-90px,-30px)}80%{transform:translate(80px,60px)}}
 @media(prefers-reduced-motion:reduce){#grain{animation:none}}
+#skip{position:fixed;right:calc(18px + var(--r));bottom:calc(16px + var(--b));pointer-events:none;opacity:.7;text-shadow:0 1px 3px #000}
 #card{position:fixed;inset:0;pointer-events:none;opacity:0;background:#050403;display:grid;place-content:center;text-align:center;padding:24px}
 #card b{font:400 clamp(56px,12vw,130px)/1 "Black Han Sans","Malgun Gothic",sans-serif}
 #slats{position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,#050505 12%,transparent 22%,transparent 78%,#050505 88%),repeating-linear-gradient(#070808 0 5.5vh,#1b1f1e 5.5vh 6vh,transparent 6vh 11vh)}
@@ -40,7 +41,7 @@ body:not(.touch) :is(#btns,#stick){display:none}
 #stick.held{opacity:1}#stick.run{--c:var(--lamp)}#stick.tired{--c:var(--red)}
 #stick i{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#cfc8a6,#7d775f 70%);box-shadow:0 3px 8px #000a,inset 0 1px 0 #fff8}
 #stick.run i{background:radial-gradient(circle at 50% 30%,#ffe9b8,#d9982f 70%);box-shadow:0 0 18px #ffb84799}#stick.tired i{background:radial-gradient(circle at 50% 30%,#ff9c82,#a13420 70%)}
-#btns button{position:absolute;display:grid;place-content:center;justify-items:center;gap:3px;width:64px;height:64px;min-height:0;margin:0;padding:0;color:#d9d2b4;font-size:11px;pointer-events:auto;touch-action:none;transition:transform .08s,color .2s,box-shadow .2s,opacity .2s}
+#btns button{position:absolute;display:grid;place-content:center;justify-items:center;gap:3px;width:64px;height:64px;min-height:0;margin:0;padding:0;color:#d9d2b4;font-size:13px;pointer-events:auto;touch-action:none;transition:transform .08s,color .2s,box-shadow .2s,opacity .2s}
 #btns svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #btns button.down{transform:scale(.9);color:#fff}
 #btns button:is(.on,.hot){color:var(--lamp);text-shadow:0 0 10px #ffb84799}#btns button.on svg{filter:drop-shadow(0 0 6px #ffb847aa)}
@@ -75,13 +76,16 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
 #top{position:absolute;left:calc(14px + var(--l));top:calc(12px + var(--t));display:flex;align-items:center;gap:12px;padding:7px 14px 7px 12px;border-radius:6px;background:#0b0a07d9;box-shadow:0 0 0 1px #7d775f66,inset 0 2px 8px #000}
 #floor{font:400 22px/1.1 "Black Han Sans",sans-serif;color:var(--lamp);text-shadow:0 0 12px #ffb84788}#floor::before{content:"▼";font-size:11px;margin-right:7px;vertical-align:3px}
 #cards{display:flex;gap:5px}#cards i{width:15px;height:21px;border-radius:3px;border:1.5px solid #8f896f;opacity:.7}#cards i.on{opacity:1;border-color:#8fd3e6;background:linear-gradient(#0000 55%,#0b2d38 55% 72%,#0000 72%),#8fd3e6;box-shadow:0 0 10px #7cc4d699}
-#stam{position:absolute;left:18px;bottom:20px;width:min(150px,34vw);font-size:12px;transition:opacity .6s}
-#stam i{display:block;height:3px;background:#0008;margin-top:8px}
-#stam b{display:block;height:100%;background:var(--paper)}#stam #batt{background:#a9b58a}#msg:empty{display:none}
+#stam{position:absolute;left:18px;bottom:18px;width:min(180px,40vw);display:grid;grid-template-columns:20px 1fr;gap:5px 8px;align-items:center;transition:opacity .6s}
+#stam svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000)}#stam.tired svg:first-child{color:var(--red)}
+#stam i{display:block;height:5px;background:#0008}
+#stam b{display:block;height:100%;background:var(--paper)}#stam.tired #bar{background:var(--red)}#stam #batt{background:#a9b58a}#msg:empty{display:none}
 #toast{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:min(86vw,34em);word-break:keep-all;background:#1d1a0ce0;padding:9px 16px;font-weight:700;opacity:0;transition:opacity .25s;text-align:center}
 #map{position:absolute;right:14px;top:14px;width:min(200px,34vw);height:auto;border:1px solid #c9c2a033;border-radius:3px;opacity:.85}
 #map.big{width:min(94vw,84vh);right:50%;top:50%;transform:translate(50%,-50%)}
-#tips{position:absolute;right:16px;bottom:16px;display:grid;gap:5px;justify-items:end;font-size:13px;opacity:.75}#tips b{margin-right:1px;padding:0 5px;border:1px solid #f3e6a266;border-radius:3px;background:#0006}
+/* 단축키는 20초 뒤 사라진다. 멈췄다 돌아오면 #hud가 다시 나타나면서 처음부터 센다 */
+@keyframes tips{to{opacity:0;visibility:hidden}}
+#tips{position:absolute;right:16px;bottom:16px;display:grid;gap:5px;justify-items:end;font-size:13px;opacity:.75;animation:tips 1.5s 20s forwards}#tips b{margin-right:1px;padding:0 5px;border:1px solid #f3e6a266;border-radius:3px;background:#0006}
 .touch #map{right:calc(68px + var(--r));top:calc(12px + var(--t));width:118px;height:118px;object-fit:cover;border:0;border-radius:50%;background:#0b0a07;box-shadow:0 0 0 2px #7d775f,0 4px 14px #0009;pointer-events:auto;touch-action:none}.touch #map.big{right:50%;top:50%;width:min(94vw,84vh);height:auto;border-radius:8px;opacity:.96;z-index:1}
 .touch #toast{bottom:auto;top:calc(24% + var(--t))}
 @media(max-width:700px){.touch #toast{top:calc(170px + var(--t))}#panel{align-items:flex-end;padding-bottom:calc(20px + var(--b));background:linear-gradient(0deg,#1d1a0cfa 40%,#1d1a0caa 62%,transparent 90%)}#panel>div{margin:auto 0 0}}
@@ -107,7 +111,7 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
 #opts h2{font-size:36px;margin:0 0 6px}
 #opts h3{font-size:16px;margin:18px 0 6px;padding-bottom:4px;border-bottom:1px solid #4b4424}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 52px;gap:12px;align-items:center;min-height:38px;font-size:15px}
-.row small{font-size:12px}.row output{text-align:right;font-variant-numeric:tabular-nums}
+.row small{font-size:13px}.row output{text-align:right;font-variant-numeric:tabular-nums}
 .row input{accent-color:var(--paper);width:100%;height:24px;margin:0}.row input[type=checkbox]{appearance:none;position:relative;width:46px;height:26px;border-radius:13px;background:#3a3420;box-shadow:inset 0 0 0 1px #6b613a;cursor:pointer}.row input[type=checkbox]::before{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#9a9277;transition:transform .15s}.row input[type=checkbox]:checked{background:#8a6420;box-shadow:inset 0 0 0 1px var(--lamp)}.row input[type=checkbox]:checked::before{transform:translateX(20px);background:var(--lamp)}
 .row select,.row button{font:inherit;min-height:34px;padding:0 10px;margin:0;border:1px solid #6b613a;border-radius:4px;background:#332e18;color:var(--paper)}
 .row :focus-visible{outline:3px solid var(--red);outline-offset:2px}
@@ -120,7 +124,7 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
 #memo section{display:grid;grid-template-columns:minmax(120px,210px) 1fr;gap:clamp(16px,4vw,34px);align-items:start;min-height:min(360px,56vh);padding:20px 0 8px}
 #memo img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;padding:7px 7px 26px;background:#f4f1e6;box-shadow:0 3px 10px #0007;transform:rotate(-2.5deg)}#memo section:nth-of-type(even) img{transform:rotate(2deg)}
 #memo h2{margin:0 0 4px;font-size:clamp(26px,4.4vw,38px)}
-#memo :is(p,li){font:400 clamp(21px,2.9vw,26px)/1.28 "Nanum Pen Script","Malgun Gothic",cursive;word-break:keep-all}#memo p{margin:0 0 6px;color:#5a1710}#memo ul{margin:0;padding:0 0 0 18px}#memo li{margin-bottom:5px}
+#memo :is(p,li){font:400 clamp(21px,2.9vw,26px)/1.4 "Nanum Pen Script","Malgun Gothic",cursive;word-break:keep-all}#memo p{margin:0 0 6px;color:#5a1710}#memo ul{margin:0;padding:0 0 0 18px}#memo li{margin-bottom:5px}
 #memo mark{color:inherit;background:linear-gradient(#0000 45%,#ffd84aa8 45% 92%,#0000 92%)}
 #memo footer{position:sticky;bottom:-12px;padding-bottom:12px;margin-bottom:-12px;background:#e4dcc0;display:flex;align-items:center;gap:8px;padding-top:6px}#memo footer output{margin-right:auto;font-size:14px}#memo footer button{margin:0;background:#26241d;color:#f3e6a2}#memo footer .sub{background:none;color:#26241d;box-shadow:inset 0 0 0 1px #26241d88}
 /* 보고서: 마주친 순간의 화면이 사진으로 붙는다. 겪기 전의 대처는 검은 줄 */
@@ -128,7 +132,7 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
 #memo figcaption{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:14px;transform:rotate(-2.5deg)}#memo section:nth-of-type(even) figcaption{transform:rotate(2deg)}#memo .cut{list-style:none;width:min(100%,300px);height:22px;margin:8px 0;background:#1b1a17}#memo .cut+.cut{width:55%}
 #note{position:absolute;left:calc(16px + var(--l));top:calc(64px + var(--t));width:26px;height:34px;opacity:0;background:repeating-linear-gradient(#0000 0 5px,#4a4636 5px 6px) 5px 7px/16px 20px no-repeat,#e4dcc0;box-shadow:0 2px 8px #000a}
 @media(max-width:560px) and (orientation:portrait){#memo figure{width:min(46vw,190px);margin:auto}#memo #cases img{width:100%}#memo section{grid-template-columns:1fr;gap:12px;min-height:0}#memo img{width:min(46vw,190px);margin:auto}}
-@media(max-height:480px){#memo{padding-top:10px}#memo section{grid-template-columns:130px 1fr;padding:10px 0 4px;min-height:0}#memo :is(p,li){font-size:19px;line-height:1.18}#memo h2{font-size:24px}#memo img{padding-bottom:16px}#memo footer button{min-height:42px}}
+@media(max-height:480px){#memo{padding-top:10px}#memo section{grid-template-columns:130px 1fr;padding:10px 0 4px;min-height:0}#memo :is(p,li){font-size:19px;line-height:1.3}#memo h2{font-size:24px}#memo img{padding-bottom:16px}#memo footer button{min-height:42px}}
 :lang(ja) :is(p,li,h1,h2,small,button,#toast){word-break:normal!important}html:lang(ja) body,:lang(ja) :is(#toast,#pose,button){font-family:"Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif}:lang(ja) #menu button:not(#go){font:700 19px/1 "Yu Gothic","Hiragino Sans",sans-serif}:lang(ja) :is(h1,h2,#card b,#quizQ,#menu #go,#floor){font-family:"Dela Gothic One","Yu Gothic",sans-serif}:lang(ja) #memo :is(p,li){font-family:Yomogi,"Yu Gothic",cursive;font-size:clamp(17px,2.3vw,21px)}:lang(en) h1{font-size:clamp(40px,6.4vw,74px)}
 </style>
 </head>
@@ -144,17 +148,18 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
   <canvas id="map" width="720" height="740" aria-label="지나온 곳이 그려지는 평면도"></canvas>
   <div id="toast" role="status"></div>
   <div id="fps" hidden></div><div id="aim"></div><div id="pose"></div>
-  <div id="stam"><i aria-label="체력"><b id="bar"></b></i><i aria-label="손전등"><b id="batt"></b></i></div>
+  <div id="stam"><svg aria-hidden="true"><use href="#i-run"/></svg><i aria-label="체력"><b id="bar"></b></i><svg aria-hidden="true"><use href="#i-light"/></svg><i aria-label="손전등"><b id="batt"></b></i></div>
   <div id="tips"><span><b data-k="forward"></b><b data-k="left"></b><b data-k="back"></b><b data-k="right"></b> 이동</span><span><b data-k="run"></b> 달리기</span><span><b data-k="duck"></b> 앉기</span><span><b data-k="use"></b> 숨기</span><span><b data-k="light"></b> 손전등</span><span><b data-k="burst"></b> 섬광</span><span><b data-k="map"></b> 지도</span><span><b data-k="view"></b> 시점</span><span><b data-k="pause"></b> 멈춤</span></div>
   <div id="stick"><i></i></div>
   <div id="btns">
     <button id="bAct"><svg><use href="#i-duck"/></svg><span>앉기</span></button>
     <button id="bBurst"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 9-13h-6z"/></svg><span>섬광</span></button>
-    <button id="bLight"><svg viewBox="0 0 24 24"><path d="M9 13v8h6v-8l2-4V7H7v2zM7 9h10M12 14.5v2M12 1v2.5M5 2l1.5 2M19 2l-1.5 2"/></svg><span>손전등</span></button>
+    <button id="bLight"><svg><use href="#i-light"/></svg><span>손전등</span></button>
     <button id="bPause" aria-label="멈춤"><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14M16 5v14"/></svg></button>
   </div>
-  <svg hidden><symbol id="i-duck" viewBox="0 0 24 24"><circle cx="14.5" cy="7" r="2.6"/><path d="M13 11.5 8 14l1 5M13 11.5l3 4.5h-5M16 16v4M4 21h16"/></symbol><symbol id="i-stand" viewBox="0 0 24 24"><circle cx="12" cy="4.6" r="2.6"/><path d="M12 9v6M8 11l4-2 4 2M12 15l-3 6M12 15l3 6"/></symbol><symbol id="i-hide" viewBox="0 0 24 24"><path d="M5 2h14v19H5zM12 2v19M7.5 6h2M7.5 8.5h2M14.5 6h2M14.5 8.5h2M10 12v2M14 12v2M7 21v1.5M17 21v1.5"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M13 3H4v18h9M9 12h12M17 8l4 4-4 4"/></symbol><symbol id="i-ring" viewBox="0 0 24 24"><path d="M4 9c0-3 3.5-5 8-5s8 2 8 5v2h-4V9H8v2H4zM7 13h10l2 7H5zM12 15v3M10.5 16.5h3"/></symbol></svg>
+  <svg hidden><symbol id="i-run" viewBox="0 0 24 24"><circle cx="15.5" cy="4.5" r="2.3"/><path d="M7 9.5 11 8l3 1.5-3 5 4 2.5-1 5M11 14.5 9 18H4.5M14 9.5l2 2.5h3.5"/></symbol><symbol id="i-light" viewBox="0 0 24 24"><path d="M9 13v8h6v-8l2-4V7H7v2zM7 9h10M12 14.5v2M12 1v2.5M5 2l1.5 2M19 2l-1.5 2"/></symbol><symbol id="i-duck" viewBox="0 0 24 24"><circle cx="14.5" cy="7" r="2.6"/><path d="M13 11.5 8 14l1 5M13 11.5l3 4.5h-5M16 16v4M4 21h16"/></symbol><symbol id="i-stand" viewBox="0 0 24 24"><circle cx="12" cy="4.6" r="2.6"/><path d="M12 9v6M8 11l4-2 4 2M12 15l-3 6M12 15l3 6"/></symbol><symbol id="i-hide" viewBox="0 0 24 24"><path d="M5 2h14v19H5zM12 2v19M7.5 6h2M7.5 8.5h2M14.5 6h2M14.5 8.5h2M10 12v2M14 12v2M7 21v1.5M17 21v1.5"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M13 3H4v18h9M9 12h12M17 8l4 4-4 4"/></symbol><symbol id="i-ring" viewBox="0 0 24 24"><path d="M4 9c0-3 3.5-5 8-5s8 2 8 5v2h-4V9H8v2H4zM7 13h10l2 7H5zM12 15v3M10.5 16.5h3"/></symbol></svg>
 </div>
+<small id="skip" hidden>눌러서 건너뛰기</small>
 <div id="card"><b></b><span></span></div>
 <div id="panel"><div>
   <h1 id="ttl">무한야근 대탈출</h1>

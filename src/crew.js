@@ -29,11 +29,11 @@ export function makeCrew(k) {
   function sensor(dt) {
     const P = k.P, w = s.watch, moving = P.spd > 1 && !P.crouch && !P.locker;
     if (moving) { trip(P.x, P.z, 5.5, 2.2); w.trace = k.side(P); w.heard = k.now; }
-    if (k.now > 5) hint('센서등이네. 멈추면 꺼진다'); if (k.now < w.wake) return;
+    if (k.now > 5) hint('센서등이네'); if (k.now < w.wake) return;
     if (!w.on) { w.on = true; Object.assign(w, farHall()); }
     trip(w.x, w.z, 4.4, 1.1); const d = far(w, P);
-    if (d < 18 && moving === false) hint('저쪽 불은 누가 켰지');
-    if (moving && !P.safe && d < (k.now < w.stop ? 2.6 : 1.5)) return k.seize();
+    if (d < 18 && !moving) hint('저쪽 불은 누가 켰지'); k.look('watch', { x: w.x, y: 2.6, z: w.z }, 18);
+    if (moving && !P.safe && d < (k.now < w.stop ? 2.6 : 1.5)) return k.seize('watch');
     if (k.now < w.stop) return;   // 마지막으로 불이 켜졌던 자리에서 기다린다
     const x = w.x, z = w.z;
     if (w.trace && k.now - w.heard < 7) { if (walk(w, w.trace, 4.8, dt)) { w.stop = k.now + 3; w.trace = w.goal = null; } }
@@ -47,7 +47,7 @@ export function makeCrew(k) {
     const c = s.clock, P = k.P;
     if (!c.at) {
       if (k.now < c.next || P.work || k.ghosts.some(g => g.mode === 'chase')) return;
-      c.at = k.now; c.goal = k.side(P); c.beat = 0; c.trail = []; c.lead = null; stamp(); hint('방금 누가 출근 찍었다. 숨자'); return;
+      c.at = k.now; c.goal = k.side(P); c.beat = 0; c.trail = []; c.lead = null; stamp(); hint('방금 누가 출근 찍었다'); return;
     }
     const t = k.now - c.at; if (t < 5.5) return;
     if (!c.lead) {   // 플레이어에게서 여남은 칸 떨어진, 안 보이는 곳에서 들어온다
@@ -61,13 +61,13 @@ export function makeCrew(k) {
       c.trail.unshift([c.lead.x, c.lead.z, c.lead.yaw]); c.trail.length = Math.min(c.trail.length, 24); const out = speaker(c.lead.x, .3, c.lead.z); puff(520, .1, 3, out); puff(380, .14, 2.4, out); c.odd = !c.odd;
       c.men.forEach((m, i) => { const q = c.trail[i]; m.visible = !!q; if (q) { m.position.set(q[0], 0, q[1]); m.rotation.set(0, q[2] + PI, calm ? 0 : (c.odd === !!(i % 2) ? 1 : -1) * .07); } });
     }
-    if (!hid() && c.men.some(m => m.visible && far(m.position, P) < 1.3)) k.seize();
+    if (c.men[0].visible) k.look('clock', c.men[0].position, 14); if (!hid() && c.men.some(m => m.visible && far(m.position, P) < 1.3)) k.seize('clock');
   }
 
   /* ── 막차 ── */
   function drive(dt) {
     const o = s.car, P = k.P, m = o.m; if (k.now < o.wake) return; if (!o.lit) { o.lit = true; o.cones.visible = beam.visible = true; sfx('open', 1.5, speaker(o.x, 1, o.z, undefined, 6)); }
-    const d = far(o, P); let go = 0;
+    const d = far(o, P); let go = 0; k.look('car', o, 20);
     if (o.t >= 0) {   // 경적 → 0.9초 뒤 그때 겨눈 방향으로만 달린다
       if ((o.t += dt) < .9) o.yaw = Math.atan2(o.x - P.x, o.z - P.z);
       else { go = 11.5; const x = o.x - Math.sin(o.yaw) * go * dt, z = o.z - Math.cos(o.yaw) * go * dt; if (k.touches(x, z, .95, k.standing) || o.t > 3.4) { const out = speaker(o.x, 1, o.z, undefined, 6); sfx('thud', 3, out); puff(1800, .5, 2, out); o.t = -1; o.rest = k.now + 3; o.next = null; } else { o.x = x; o.z = z; } }
@@ -79,7 +79,7 @@ export function makeCrew(k) {
     const turn = Math.atan2(Math.sin(o.yaw - m.rotation.y), Math.cos(o.yaw - m.rotation.y)); m.rotation.y += turn * (1 - Math.exp(-(o.t >= 0 ? 9 : 3.5) * dt)); m.position.set(o.x, calm ? 0 : Math.sin(k.now * 31) * .004, o.z);
     const fx = -Math.sin(m.rotation.y), fz = -Math.cos(m.rotation.y); beam.position.set(o.x + fx * 2.2, .75, o.z + fz * 2.2); beam.target.position.set(o.x + fx * 12, .5, o.z + fz * 12); beam.intensity = o.t >= 0 ? 260 : 110; o.go = go;
     // 차는 길쭉하다. 앞뒤로 나란한 원 둘로 닿았는지 본다
-    if (!P.locker && !P.safe && [1.2, -1.2].some(q => Math.hypot(o.x + fx * q - P.x, o.z + fz * q - P.z) < 1.25)) k.seize();
+    if (!P.locker && !P.safe && [1.2, -1.2].some(q => Math.hypot(o.x + fx * q - P.x, o.z + fz * q - P.z) < 1.25)) k.seize('car');
   }
 
   /* ── 낚시꾼 ── */
@@ -89,7 +89,7 @@ export function makeCrew(k) {
   }
   function dangle(dt) {
     const b = s.bite; if (!b) return void (face.visible = false);
-    b.t += dt; const down = Math.min(1, b.t / .13), up = Math.max(0, b.t - 1) * 5; face.visible = true;
+    b.t += dt; if (b.t > .3) k.look('bait', { x: b.x, y: k.P.eye, z: b.z }, 3); const down = Math.min(1, b.t / .13), up = Math.max(0, b.t - 1) * 5; face.visible = true;
     face.position.set(b.x, k.P.eye + 1.4 * (1 - down) + up, b.z); face.rotation.set(0, Math.atan2(b.x - k.P.x, b.z - k.P.z), PI + (calm ? 0 : Math.sin(b.t * 41) * .06)); face.userData.pose(Math.min(1, b.t * 3), .34);   // 거꾸로 매달려 있다
     if (up > 2) { s.bite = null; face.visible = false; }
   }
@@ -103,6 +103,7 @@ export function makeCrew(k) {
       return;
     }
     if (!was) { b.t = 4; hint('예약됐는데 아무도 없네'); }
+    const sat = b.seats.find(o => o.man.visible); if (sat) k.look('room', sat, 12);
     P.noise = 0; const q = b.seats[b.sat]; b.t -= dt;
     if (q && b.t < 0 && (b.t < -3 || !k.inView({ x: q.x, z: q.z }))) { if (b.t < -3) P.out = .12; q.man.visible = true; b.sat++; b.t = 3; pull(); sfx('chair', 1.2, speaker(q.x, .5, q.z)); if (b.sat === SEATS) b.t = 1.4; }
     for (const o of b.seats) if (o.man.visible) { const to = Math.atan2(P.x - o.x, P.z - o.z) - o.g.rotation.y; o.head.rotation.y = Math.max(-2.2, Math.min(2.2, Math.atan2(Math.sin(to), Math.cos(to)))); }
@@ -164,7 +165,7 @@ export function makeCrew(k) {
     build, bite, hum, toil, get s() { return s; },
     workNear: () => s.works?.find(o => o.v < 1 && Math.hypot(o.x - k.P.x, o.z - k.P.z) < 1.9), sit(o) { k.P.work = o; k.P.yaw = o.r; hint('이것만 끝내고'); sfx('chair', .8); },
     // 섬광을 맞으면 머리카락이 끊긴다
-    burst(hit) { for (const o of k.items) if (o.kind === 'bait' && !o.taken && hit(o.x * C, o.y * C, 7)) { o.taken = true; o.mesh.visible = false; sfx('laugh2', 1.4, speaker(o.x * C, 3, o.y * C), .8); } },
+    burst(hit) { for (const o of k.items) if (o.kind === 'bait' && !o.taken && hit(o.x * C, o.y * C, 7)) { k.look('bait', { x: o.x * C, z: o.y * C }, 9); o.taken = true; o.mesh.visible = false; sfx('laugh2', 1.4, speaker(o.x * C, 3, o.y * C), .8); } },
     update(dt) { dangle(dt); for (const [on, f] of [[s.room, meeting], [s.watch, sensor], [s.clock, clock], [s.car, drive]]) if (on && k.state === 'play') f(dt); },
   };
 }

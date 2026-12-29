@@ -20,6 +20,8 @@ yarn build    # dist/ 에 배포용 파일 생성
 
 연구소장령의 행동수칙·소장 입장 질문은 `src/ask.js`에 있습니다. 한 줄이 질문, 정답, 오답, 오답 순서이고 세 언어를 함께 적습니다. 이 질문에는 아직 목소리가 없어 펜 소리가 대신 납니다.
 
+인수인계서에는 퇴근하는 법만 있습니다. 나머지는 마주칠 때마다 보고서(`src/file.js`)로 한 장씩 쌓입니다. 사진은 그 순간의 게임 화면이고, 이름과 대처는 20초를 버티거나 붙잡힌 뒤에 채워집니다. 기록은 브라우저(`localStorage`)에만 저장됩니다. 새 몬스터를 넣으면 `CASES`에 한 줄 더하고 눈에 띄는 자리에서 `look`을 부르세요.
+
 텍스처(`src/textures`): [Poly Haven](https://polyhaven.com), CC0. dirty_carpet, painted_plaster_wall, concrete_wall_006, laminate_floor_02, floor_tiles_02, leafy_grass, wood_table_001을 줄이고 일부는 무채색으로 바꿔 사용.
 
 모델(`src/models`)

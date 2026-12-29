@@ -123,7 +123,11 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
 #memo :is(p,li){font:400 clamp(21px,2.9vw,26px)/1.28 "Nanum Pen Script","Malgun Gothic",cursive;word-break:keep-all}#memo p{margin:0 0 6px;color:#5a1710}#memo ul{margin:0;padding:0 0 0 18px}#memo li{margin-bottom:5px}
 #memo mark{color:inherit;background:linear-gradient(#0000 45%,#ffd84aa8 45% 92%,#0000 92%)}
 #memo footer{position:sticky;bottom:-12px;padding-bottom:12px;margin-bottom:-12px;background:#e4dcc0;display:flex;align-items:center;gap:8px;padding-top:6px}#memo footer output{margin-right:auto;font-size:14px}#memo footer button{margin:0;background:#26241d;color:#f3e6a2}#memo footer .sub{background:none;color:#26241d;box-shadow:inset 0 0 0 1px #26241d88}
-@media(max-width:560px) and (orientation:portrait){#memo section{grid-template-columns:1fr;gap:12px;min-height:0}#memo img{width:min(46vw,190px);margin:auto}}
+/* 보고서: 마주친 순간의 화면이 사진으로 붙는다. 겪기 전의 대처는 검은 줄 */
+#memo figure{position:relative;margin:0}#memo #cases img{background:#f4f1e6;filter:brightness(1.35) contrast(1.05)}#memo #cases img[src^="data:image/gif"]{filter:none;background:linear-gradient(#0b0b0a,#0b0b0a) center 7px/calc(100% - 14px) calc(100% - 33px) no-repeat,#f4f1e6}
+#memo figcaption{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:14px;transform:rotate(-2.5deg)}#memo section:nth-of-type(even) figcaption{transform:rotate(2deg)}#memo .cut{list-style:none;width:min(100%,300px);height:22px;margin:8px 0;background:#1b1a17}#memo .cut+.cut{width:55%}
+#note{position:absolute;left:calc(16px + var(--l));top:calc(64px + var(--t));width:26px;height:34px;opacity:0;background:repeating-linear-gradient(#0000 0 5px,#4a4636 5px 6px) 5px 7px/16px 20px no-repeat,#e4dcc0;box-shadow:0 2px 8px #000a}
+@media(max-width:560px) and (orientation:portrait){#memo figure{width:min(46vw,190px);margin:auto}#memo #cases img{width:100%}#memo section{grid-template-columns:1fr;gap:12px;min-height:0}#memo img{width:min(46vw,190px);margin:auto}}
 @media(max-height:480px){#memo{padding-top:10px}#memo section{grid-template-columns:130px 1fr;padding:10px 0 4px;min-height:0}#memo :is(p,li){font-size:19px;line-height:1.18}#memo h2{font-size:24px}#memo img{padding-bottom:16px}#memo footer button{min-height:42px}}
 :lang(ja) :is(p,li,h1,h2,small,button,#toast){word-break:normal!important}html:lang(ja) body,:lang(ja) :is(#toast,#pose,button){font-family:"Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif}:lang(ja) #menu button:not(#go){font:700 19px/1 "Yu Gothic","Hiragino Sans",sans-serif}:lang(ja) :is(h1,h2,#card b,#quizQ,#menu #go,#floor){font-family:"Dela Gothic One","Yu Gothic",sans-serif}:lang(ja) #memo :is(p,li){font-family:Yomogi,"Yu Gothic",cursive;font-size:clamp(17px,2.3vw,21px)}:lang(en) h1{font-size:clamp(40px,6.4vw,74px)}
 </style>
@@ -136,7 +140,7 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
 <div id="quiz" hidden><p id="quizQ" role="status"></p><div id="quizT"><i></i></div><div id="quizA"><button><b>1</b><span></span></button><button><b>2</b><span></span></button><button><b>3</b><span></span></button></div></div>
 <div id="scare"></div>
 <div id="hud" hidden>
-  <div id="top"><div id="floor"></div><div id="cards"></div></div>
+  <div id="top"><div id="floor"></div><div id="cards"></div></div><i id="note"></i>
   <canvas id="map" width="720" height="740" aria-label="지나온 곳이 그려지는 평면도"></canvas>
   <div id="toast" role="status"></div>
   <div id="fps" hidden></div><div id="aim"></div><div id="pose"></div>
@@ -156,7 +160,7 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
   <h1 id="ttl">무한야근 대탈출</h1>
   <p id="msg"></p>
   <progress id="load" max="1" value="0.02" aria-label="불러오는 중"></progress>
-  <div id="menu"><button id="go" disabled>…</button><button id="fresh" hidden>처음부터</button><button id="bMemo">인수인계서</button><button id="bOpts">설정</button><button id="bLang">언어</button></div>
+  <div id="menu"><button id="go" disabled>…</button><button id="fresh" hidden>처음부터</button><button id="bMemo">인수인계서</button><button id="bCase" hidden>보고서</button><button id="bOpts">설정</button><button id="bLang">언어</button></div>
   <small>모두 허구입니다.</small>
 </div></div>
 <dialog id="badge" aria-labelledby="bdT"><form method="dialog">
@@ -171,14 +175,9 @@ small{font-size:13px;opacity:.85;display:block;word-break:keep-all}
 </dialog>
 <dialog id="memo" aria-label="인수인계서">
   <header><b>업무 인수인계서</b><span>받는 사람: 후임</span></header>
-  <section><img src="./src/memo/card.webp" alt="복도에 떠 있는 파란 키카드"><div><h2>퇴근하는 법</h2><p>사원증 태깅 안 먹힘. 총무팀에 티켓 올림. 3주째 담당자 미지정.</p><ul>
+  <section id="how"><img src="./src/memo/card.webp" alt="복도에 떠 있는 파란 키카드"><div><h2>퇴근하는 법</h2><p>사원증 태깅 안 먹힘. 총무팀에 티켓 올림. 3주째 담당자 미지정.</p><ul>
     <li><mark>파란 키카드 전부 챙기면</mark> 비상계단 열림.</li><li>비상계단은 지도 초록색 칸.</li><li>지하 2층까지 내려가면 퇴근. 야근 택시비 청구는 월말 마감.</li></ul></div></section>
-  <section hidden><img src="./src/memo/ghost.webp" alt="머리를 꺾고 웃으며 걸어오는 야근령"><div><h2>야근령</h2><p>웃으면서 걸어옴. QA에 넘겼더니 재현 안 된다고 티켓 닫힘.</p><ul>
-    <li>손전등 켜면 멀리서도 봄. <mark>들키면 모퉁이 돌아서 숨을 것.</mark> 캐비닛이나 책상 밑.</li><li>캐비닛은 20초까지. 넘기면 숨소리 샘.</li><li>코앞이면 얼굴에 <mark>섬광<span class="keys">(<b data-k="burst"></b>)</span></mark>. 몇 초 범.</li><li>사내 전화 울려 두면 그쪽으로 감.</li></ul></div></section>
-  <section hidden><img src="./src/memo/boss.webp" alt="뒷짐을 지고 서 있는 연구소장령"><div><h2>연구소장령</h2><p>구석에 등 돌리고 서 있음. 결재 받으러 가지 말 것.</p><ul>
-    <li><mark>안 볼 때만 움직임.</mark> 눈 떼지 말고 뒤로 빠질 것.</li><li>섬광 쏘면 한동안 자리 비움. 슬랙은 계속 초록불.</li><li>잡히면 회의. <mark>질문 세 개</mark> 다 맞혀야 끝남. 행동수칙 외우고, 소장 입장에서 답할 것.</li><li>틀린 사람은 다음 날 슬랙 계정 비활성화.</li></ul></div></section>
-  <section hidden><img src="./src/memo/wall.webp" alt="누렇게 바랜 벽"><div><h2>이 건물</h2><p>탕비실 다녀왔는데 내 자리가 없음. 누가 맵 롤백했냐.</p><ul>
-    <li><mark>등 돌린 사이 길 바뀜.</mark> 지도 지워진 데가 그 근처.</li><li>누렇게 바랜 벽은 콜리전 빠짐. <mark>달려들면 통과.</mark> 쫓길 때 씀.</li><li>그 너머에서 발소리가 하나 더 들리면 내 거임. <mark>멈추지 말 것.</mark> 문은 왔던 길에 있음.</li><li>야근 책상에 누가 앉아 있으면 얼굴 보지 말 것. 나 아직 퇴근 태깅 안 찍힘.</li></ul></div></section>
+  <div id="cases"></div>
   <footer><output></output><button id="mSkip" class="sub">건너뛰기</button><button id="mNext" autofocus>다음</button></footer>
 </dialog>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>

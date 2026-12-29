@@ -848,10 +848,10 @@ const leaf = n => { sheet = n; const last = n === sheets.length - 1; for (const 
 const spread = (list, n, name, by) => { sheets = list; const [b, s] = $('memo').querySelector('header').children; b.textContent = T(name); s.textContent = T(me ? by : '받는 사람: 후임', { n: me }); $('memo').setAttribute('aria-label', T(name)); leaf(n); $('memo').showModal(); };
 const read = then => { after = then; spread([$('how')], 0, '업무 인수인계서', '받는 사람: {n}'); }, signed = () => { $('memo').close(); if (after) { save('read', 1); after(); } }, work = () => load('read') ? begin(0, 0) : read(() => begin(0, 0));
 const known = () => Object.keys(reports.all).filter(id => CASES[id]), shelf = () => { const n = known().length; $('bCase').hidden = !n; $('bCase').textContent = T('보고서') + ' ' + n; };
-function cases() {   // 마주친 순서대로 묶고, 마지막 장부터 편다
+function cases() {   // 마주친 순서대로 묶고, 마지막 장부터 편다. 겪기 전에는 층만 보인다
   const el = (tag, set, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
   const list = known().map(id => { const { at, ok, pic } = reports.all[id], [name, saw, how] = CASES[id].map(s => T(s[0])), title = ok ? name : T('미확인'); return el('section', {},
-    el('figure', {}, el('img', { alt: title, src: pic || 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' }), el('figcaption', { textContent: T(at) })), el('div', {}, el('h2', { textContent: title }), el('p', { textContent: saw }), el('ul', {}, ...(ok ? [el('li', { innerHTML: how })] : [el('li', { className: 'cut', ariaLabel: title }), el('li', { className: 'cut', ariaHidden: true })])))); });
+    el('figure', {}, el('img', { alt: title, src: ok && pic || 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' }), el('figcaption', { textContent: T(at) })), el('div', {}, el('h2', { textContent: title }), el('p', ok ? { textContent: saw } : { className: 'cut', ariaHidden: true }), el('ul', {}, ...(ok ? [el('li', { innerHTML: how })] : [el('li', { className: 'cut', ariaLabel: title }), el('li', { className: 'cut', ariaHidden: true })])))); });
   $('cases').replaceChildren(...list); after = null; spread(list, list.length - 1, '보고서', '작성자: {n}');
 }
 shelf();

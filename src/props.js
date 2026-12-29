@@ -327,6 +327,23 @@ export function makeProps({ tex, rect, speck, rnd, surf }) {
   kit('bell', () => {   // 울려서 야근령을 부르는 빨간 전화
     cyl(steel, 0x2a2d2f, .2, .22, .03, 0, .015, 0, 0, 0, 24); cyl(steel, 0x55585a, .03, .03, .95, 0, .5, 0); soft(paint, 0x2b2f31, .42, .04, .36, .01, 0, .97, 0); soft(gloss, 0x9a1414, .26, .1, .2, .03, 0, 1.04, .01, .2); soft(gloss, 0x9a1414, .3, .045, .06, .02, 0, 1.13, -.03); for (const k of [-.12, .12]) soft(gloss, 0x9a1414, .07, .06, .08, .02, k, 1.1, -.03); cyl(satin, 0xc7bda9, .06, .06, .012, 0, 1.095, .055, .2, 0, 20); box(lit, 0xff2a1a, .03, .03, .03, .17, 1.02, .12);
   });
+  /* 지하 주차장: 차는 앞이 -z, 두 칸의 한가운데가 원점 */
+  [0x8f9294, 0x0d0e10, 0x3a4048, 0x4a1a18].forEach((col, v) => kit('car' + v, () => {
+    const hull = (m, c, pts, w, e) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(...p))), { depth: w - e * 2, bevelSize: e, bevelThickness: e, bevelSegments: 2 }); put(m, c, g.translate(0, 0, e - w / 2).rotateY(-PI / 2)); };
+    hull(satin, col, [[-2.12, .3], [-2.12, .66], [-1.95, .78], [-1.05, .9], [1.55, .94], [2.08, .84], [2.12, .3]], 1.76, .05); hull(gloss, 0x07090b, [[-1.05, .9], [-.3, 1.36], [.95, 1.39], [1.7, .94]], 1.5, .06); hull(satin, col, [[-.28, 1.36], [-.2, 1.43], [.9, 1.45], [1, 1.38]], 1.44, .04);
+    for (const x of [-.8, .8]) { for (const z of [-1.35, 1.35]) { cyl(matte, 0x0a0a0b, .32, .32, .2, x, .32, z, 0, PI / 2, 22); cyl(steel, 0x6f7476, .19, .19, .21, x, .32, z, 0, PI / 2, 12); } soft(satin, col, .16, .11, .09, .03, x * 1.16, .98, -.78); box(gloss, 0x6b0f0c, .34, .12, .04, x * .78, .74, 2.17); box(gloss, 0x9aa3a6, .34, .12, .04, x * .78, .68, -2.17); }
+    box(satin, 0x0a0b0c, 1.1, .16, .03, 0, .5, -2.18); for (const z of [-2.2, 2.2]) box(matte, 0xb7b5aa, .44, .1, .01, 0, .52, z);
+  }));
+  const bay = print(256, 512, (c, w, h) => { rect(c, '#8a8a84', 0, 0, w, h); rect(c, '#2d5a78', 0, 90, w, 150); text(c, 'B2', w / 2, 168, 120, '#d5d2c6'); for (let i = -4; i < 12; i++) { c.fillStyle = i % 2 ? '#15150f' : '#a88c1e'; c.beginPath(); c.moveTo(i * 48, 512); c.lineTo(i * 48 + 48, 512); c.lineTo(i * 48 + 108, 400); c.lineTo(i * 48 + 60, 400); c.fill(); } speck(c, w, h, 5000, .06); });
+  kit('pillar', () => { put(bay, 0xffffff, new THREE.BoxGeometry(.9, 3.3, .9), 0, 1.65, 0); });
+  kit('stripe', () => { box(matte, 0x8f8d80, .1, .004, 5.6, 0, .012, 0); });
+  kit('duct', () => { cyl(paint, 0x6b706e, .11, .11, 3, .6, 3.02, 0, PI / 2, 0, 12); cyl(paint, 0x7a2018, .05, .05, 3, .95, 3.1, 0, PI / 2, 0, 10); cyl(steel, 0x55585a, .125, .125, .06, .6, 3.02, 1.4, PI / 2, 0, 12); });
+  kit('punch', () => {   // 출근 기록기와 카드꽂이
+    soft(paint, 0x4b5650, .34, .42, .2, .02, 0, 1.38, B + .1); cyl(matte, 0xb9b7ac, .1, .1, .01, 0, 1.46, B + .203, PI / 2, 0, 24); for (const [a, l] of [[.5, .05], [2.6, .075]]) box(matte, 0x141517, .008, l, .003, Math.sin(a) * l / 2, 1.46 + Math.cos(a) * l / 2, B + .21, 0, 0, -a); box(matte, 0x050505, .16, .014, .02, 0, 1.27, B + .2); box(lit, 0xff2a1a, .02, .02, .01, .12, 1.27, B + .203); box(matte, 0xc6bfa6, .1, .1, .004, 0, 1.31, B + .19);
+    box(satin, 0x3a3f42, .3, .72, .05, .42, 1.36, B + .025); for (let i = 0; i < 8; i++) for (const k of [-.07, .07]) if (Math.random() < .7) box(matte, pick([0xc6bfa6, 0xb8b094]), .1, .09, .004, .42 + k, 1.66 - i * .085, B + .055);
+  });
+  kit('mymug', () => mug(0, 0, 0, 0x9a2a1c));
+  kit('coat', () => { soft(matte, 0x2a3140, .5, .6, .1, .04, 0, .82, .3, .06); for (const k of [-1, 1]) soft(matte, 0x2a3140, .11, .56, .1, .04, k * .29, .74, .3, 0, 0, k * .1); soft(matte, 0x1d222d, .24, .08, .13, .03, 0, 1.12, .28); });
   /* 부딪히지 않는 것들 */
   for (const v of [0, 1]) kit('papers' + v, () => { for (let i = 0; i < 22; i++) box(matte, pick([0xbcb8ac, 0xc6c3b8, 0xa79f86, 0x9d968a]), .21, .0015, .297, r(-1.3, 1.3), .003 + i * .0005, r(-1.3, 1.3), 0, r(0, 6)); });
   for (const v of [0, 1]) kit('cables' + v, () => { for (let i = 0; i < 5; i++) { const x = r(-.5, .5), z = r(-.5, .5), l = r(.5, 1.25); pipe(matte, pick([0x0c0c0d, 0x1c1c1e, 0x5b1216, 0x8a7420]), [[x, 3.3, z], [x + r(-.1, .1), 3.3 - l * .6, z + r(-.1, .1)], [x + r(-.25, .25), 3.3 - l, z + r(-.2, .2)], [x + r(-.3, .3), 3.3 - l + r(-.1, .15), z + r(-.3, .3)]], .008, 14); } box(matte, 0x030303, 1.1, .004, 1.1, 0, 3.296, 0); });
